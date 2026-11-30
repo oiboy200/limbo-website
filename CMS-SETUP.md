@@ -27,3 +27,6 @@ DOMINIO DEFINITIVO
 Quando il dominio (es. limbocornici.it) viene collegato a Cloudflare Pages:
 1. aggiungerlo in ALLOWED_ORIGINS del Worker;
 2. aggiornare site_url e display_url in admin/config.yml.
+
+AUTENTICAZIONE SICURA (GitHub App limitata al solo repository LIMBO)
+Procedura completa, correzione urgente del Worker attuale e migrazione: cloudflare/README.md

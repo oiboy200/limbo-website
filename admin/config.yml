@@ -8,18 +8,22 @@ i18n:
   locales: [it, en]
   default_locale: it
 
+# ⚠️ PREVIEW CONFIGURATION (branch refactor/content-model)
+# The CMS saves to the preview branch, never to main, and logs in through the new
+# GitHub App Worker (limbo-cms-auth-v2). Before merging into main restore:
+#   branch: main   ·   site_url/display_url: https://limbo-website.pages.dev
 backend:
   name: github
   repo: oiboy200/limbo-website
-  branch: main
-  base_url: https://limbo-cms-auth.giovanniongaro86.workers.dev
+  branch: refactor/content-model
+  base_url: https://limbo-cms-auth-v2.giovanniongaro86.workers.dev
   auth_endpoint: auth
   auth_methods: [oauth]
 
 media_folder: "uploads"
 public_folder: "/uploads"
-site_url: "https://limbo-website.pages.dev"
-display_url: "https://limbo-website.pages.dev"
+site_url: "https://refactor-content-model.limbo-website.pages.dev"
+display_url: "https://refactor-content-model.limbo-website.pages.dev"
 logo:
   src: "/assets/limbo-wordmark.png"
 
