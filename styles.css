@@ -590,3 +590,9 @@ html.lenis.lenis-stopped{overflow:hidden}
 
 /* While the mobile menu is open, the flying LIMBO wordmark passes under the menu */
 html.menu-open .logo-flight{z-index:40}
+
+/* Home "Custom Frames": title above the photo, label bar below it (same logic as the workshop block) */
+.home-custom{padding-top:clamp(48px,7vw,110px)}
+.home-custom h2{margin-bottom:clamp(18px,2.6vw,40px)}
+.home-custom .custom-feature-image{margin-bottom:0}
+.home-custom .home-section-label{border-top:0}
