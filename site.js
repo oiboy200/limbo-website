@@ -109,6 +109,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   const requested=params.get('lang');
   const lang=LANGS.includes(requested)?requested:LANGS.includes(stored)?stored:DEFAULT_LANG;
   document.documentElement.lang=lang;
+  /* Mobile: the header shows only the hamburger; a copy of the language switch lives inside the menu */
+  const headerSwitch=document.querySelector('.site-header > .language-switch'),headerNav=document.querySelector('.site-header nav');
+  if(headerSwitch&&headerNav&&!headerNav.querySelector('.menu-language')){const copy=headerSwitch.cloneNode(true);copy.classList.add('menu-language');headerNav.append(copy);}
   document.querySelectorAll('.language-option').forEach(b=>{
     const active=b.dataset.lang===lang;
     b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));

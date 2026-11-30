@@ -575,3 +575,12 @@ html.lenis.lenis-stopped{overflow:hidden}
     letter-spacing:-.025em;
   }
 }
+
+/* Mobile header: only the hamburger; the language switch moves inside the menu (copy added by site.js) */
+.site-header nav .menu-language{display:none}
+@media(max-width:760px){
+ .site-header>.language-switch{display:none}
+ .site-header .menu-toggle{margin-right:0}
+ .site-header nav .menu-language{display:flex;align-self:flex-start;margin-top:4px;padding-top:18px;border-top:1px solid var(--line);width:100%;font-size:13px}
+ .site-header nav .menu-language .language-option{font-size:13px;padding:2px 0}
+}
