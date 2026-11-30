@@ -84,11 +84,12 @@
       if (!popup) { reject(new Error('Il browser ha bloccato la finestra di accesso: consenti i popup per questo sito.')); return; }
       const onMessage = (e) => {
         if (e.origin !== authOrigin || typeof e.data !== 'string') return;
-        if (e.data === 'authorizing:github') { popup.postMessage('authorizing:github', e.origin); return; }
+        // Reply to the window that actually sent the handshake (more reliable than the
+        // window.open() handle, which some embedded browsers wrap)
+        if (e.data === 'authorizing:github') { (e.source || popup).postMessage('authorizing:github', e.origin); return; }
         const m = e.data.match(/^authorization:github:(success|error):(.*)$/s);
         if (!m) return;
         window.removeEventListener('message', onMessage);
-        clearInterval(timer);
         let payload = {};
         try { payload = JSON.parse(m[2]); } catch {}
         if (m[1] === 'success' && payload.token) {
@@ -96,7 +97,8 @@
         } else reject(new Error(payload.error || 'Accesso non riuscito.'));
       };
       window.addEventListener('message', onMessage);
-      const timer = setInterval(() => { if (popup.closed) { clearInterval(timer); window.removeEventListener('message', onMessage); reject(new Error('Finestra di accesso chiusa.')); } }, 800);
+      // No "popup closed" polling: embedded browsers may report a wrapped popup as closed
+      // while it is still open. The button stays clickable to retry.
     });
   }
 
@@ -381,7 +383,7 @@
         $('#login').hidden = false;
         await new Promise((resolve) => {
           $('#login-btn').onclick = async () => {
-            $('#login-msg').textContent = 'Attendo la finestra di GitHub…';
+            $('#login-msg').textContent = 'Completa l’accesso nella finestra di GitHub. Se non si è aperta, consenti i popup e clicca di nuovo.';
             try { await login(); $('#login').hidden = true; resolve(); }
             catch (err) { $('#login-msg').textContent = err.message; }
           };
