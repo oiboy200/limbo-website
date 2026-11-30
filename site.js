@@ -97,7 +97,7 @@ document.addEventListener('DOMContentLoaded',initWorkshopImageMotion);
 document.addEventListener('DOMContentLoaded',()=>{
   const button=document.querySelector('.menu-toggle'),nav=document.querySelector('.site-header nav');
   if(!button||!nav)return;
-  const set=open=>{nav.classList.toggle('open',open);button.setAttribute('aria-expanded',String(open));};
+  const set=open=>{nav.classList.toggle('open',open);document.documentElement.classList.toggle('menu-open',open);button.setAttribute('aria-expanded',String(open));};
   button.addEventListener('click',()=>set(!nav.classList.contains('open')));
   nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>set(false)));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});

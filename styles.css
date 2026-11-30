@@ -587,3 +587,6 @@ html.lenis.lenis-stopped{overflow:hidden}
  .site-header nav .menu-language span{color:var(--ink)}
  .site-header nav .menu-language .language-option{-webkit-appearance:none;appearance:none;font-size:18px;padding:4px 0;color:var(--ink);-webkit-text-fill-color:var(--ink);-webkit-tap-highlight-color:transparent;outline:none}
 }
+
+/* While the mobile menu is open, the flying LIMBO wordmark passes under the menu */
+html.menu-open .logo-flight{z-index:40}
