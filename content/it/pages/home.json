@@ -1,11 +1,7 @@
 {
-  "seo": {
-    "title": "LIMBO — Cornici su misura",
-    "description": "LIMBO — cornici e specchi su misura, realizzati a mano a Vicenza."
-  },
   "hero": {
     "intro": "Realizziamo cornici e specchi rifiniti a mano, per trasformare ricordi e spazi in qualcosa di speciale.",
-    "index": "VICENZA, ITALIA — DAL 2024"
+    "index": "VICENZA, ITALIA — DAL 2024 · TEST IT"
   },
   "workshop": {
     "image": "/uploads/immagine-chatgpt-26-nov-2026-16_25_31.jpg",
@@ -51,5 +47,9 @@
     "featured",
     "about",
     "contact"
-  ]
+  ],
+  "seo": {
+    "title": "LIMBO — Cornici su misura",
+    "description": "LIMBO — cornici e specchi su misura, realizzati a mano a Vicenza."
+  }
 }

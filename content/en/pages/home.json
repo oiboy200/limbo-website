@@ -1,11 +1,7 @@
 {
-  "seo": {
-    "title": "LIMBO — Custom Frames",
-    "description": "LIMBO — custom frames and mirrors, made by hand in Vicenza, Italy."
-  },
   "hero": {
     "intro": "We create hand-finished frames and mirrors to transform memories and spaces into something special.",
-    "index": "VICENZA, ITALY — EST. 2024"
+    "index": "VICENZA, ITALY — EST. 2024 · TEST EN"
   },
   "workshop": {
     "image": "/uploads/immagine-chatgpt-26-nov-2026-16_25_31.jpg",
@@ -51,5 +47,9 @@
     "featured",
     "about",
     "contact"
-  ]
+  ],
+  "seo": {
+    "title": "LIMBO — Custom Frames",
+    "description": "LIMBO — custom frames and mirrors, made by hand in Vicenza, Italy."
+  }
 }
