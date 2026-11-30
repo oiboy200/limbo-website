@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   source.style.visibility='hidden';
   target.style.visibility='hidden';
   let start=null,end=null,travel=0;
+  const phone=window.matchMedia('(max-width:760px)');
   const measure=()=>{
     const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
     /* Positions at scroll 0, even when measured mid-scroll (mobile toolbars fire resize while scrolling) */
@@ -48,7 +49,19 @@ document.addEventListener('DOMContentLoaded',()=>{
   };
   const render=()=>{
     if(!start||!end)return;
-    const p=Math.max(0,Math.min(1,window.scrollY/travel));
+    const y=window.scrollY;
+    if(phone.matches){
+      /* Phones: the wordmark rises exactly with the page (so it never touches the copy above
+         or the image below) while it shrinks, then docks in the header */
+      const distance=Math.max(1,start.top-end.top);
+      const p=Math.max(0,Math.min(1,y/distance));
+      const eased=p*p*(3-2*p);
+      flight.style.left=(start.left+(end.left-start.left)*eased)+'px';
+      flight.style.top=Math.max(end.top,start.top-y)+'px';
+      flight.style.width=(start.width+(end.width-start.width)*eased)+'px';
+      return;
+    }
+    const p=Math.max(0,Math.min(1,y/travel));
     const eased=p*p*(3-2*p);
     const lerp=(a,b)=>a+(b-a)*eased;
     flight.style.left=lerp(start.left,end.left)+'px';
