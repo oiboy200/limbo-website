@@ -4,11 +4,11 @@
       "title": "GREEN",
       "hero": "/limbo_web_assets/green/hero.webp",
       "images": [
+        "/limbo_web_assets/green/01.webp",
         "/limbo_web_assets/green/02.webp",
         "/limbo_web_assets/green/03.webp",
         "/limbo_web_assets/green/04.webp",
-        "/limbo_web_assets/green/05.webp",
-        "/limbo_web_assets/green/01.webp"
+        "/limbo_web_assets/green/05.webp"
       ]
     },
     {
