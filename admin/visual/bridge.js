@@ -38,6 +38,9 @@
     html.limbo-editing [data-c]:hover,html.limbo-editing [data-c-title]:hover,html.limbo-editing [data-c-html]:hover{outline:1px dashed rgba(20,20,20,.55);outline-offset:3px}
     html.limbo-editing .limbo-active{outline:2px solid #171717!important;outline-offset:3px;background:rgba(255,255,255,.18)}
     html.limbo-editing .limbo-changed:not(.limbo-active){box-shadow:inset 0 -2px 0 #d4fa36}
+    html.limbo-editing img[data-c-src]{cursor:pointer}
+    html.limbo-editing img[data-c-src]:hover{outline:2px dashed rgba(20,20,20,.7);outline-offset:-6px}
+    html.limbo-editing img.limbo-img-active{outline:3px solid #d4fa36!important;outline-offset:-6px}
     .limbo-toolbar{position:fixed;z-index:2147483000;display:none;gap:2px;padding:4px;background:#171717;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
     .limbo-toolbar button{all:unset;cursor:pointer;color:#fff;font:600 12px/1 Arial,sans-serif;padding:7px 9px;border-radius:4px}
     .limbo-toolbar button:hover{background:#3a3a3a}
@@ -149,6 +152,29 @@
     send({ type: 'select', file: target.file, path: target.path, kind: k.kind, label: el.closest('section,main,header,footer')?.className || '' });
   };
 
+  /* ---------- images ---------- */
+  const IMG_SELECTOR = 'img[data-c-src]';
+  let activeImg = null;
+  const clearImage = () => { if (activeImg) activeImg.classList.remove('limbo-img-active'); activeImg = null; };
+  const selectImage = (img) => {
+    const src = resolve(img.getAttribute('data-c-src'));
+    if (!src) return;
+    deactivate();
+    clearImage();
+    activeImg = img;
+    img.classList.add('limbo-img-active');
+    const altKey = img.getAttribute('data-c-alt');
+    const alt = altKey ? resolve(altKey) : null;
+    send({
+      type: 'select', kind: 'image', file: src.file, path: src.path, key: img.getAttribute('data-c-src'),
+      altFile: alt?.file || null, altPath: alt?.path || null,
+      label: img.closest('section,main')?.className || '',
+    });
+  };
+  /* Images sit inside links / zoom wrappers: a click anywhere on the wrapper picks its image */
+  const imageAt = (target) => target.closest(IMG_SELECTOR)
+    || target.closest('.home-image-link,.custom-feature-image')?.querySelector(IMG_SELECTOR) || null;
+
   const deactivate = () => {
     if (!active) return;
     active.classList.remove('limbo-active');
@@ -163,7 +189,11 @@
     const el = e.target.closest(SELECTOR);
     const link = e.target.closest('a');
     if (link) e.preventDefault(); // no navigation while editing: use the editor's page menu
-    if (el) { e.preventDefault(); activate(el); } else deactivate();
+    if (el) { e.preventDefault(); clearImage(); activate(el); return; }
+    const img = imageAt(e.target);
+    if (img) { e.preventDefault(); selectImage(img); return; }
+    if (activeImg) { clearImage(); send({ type: 'select', file: null }); }
+    deactivate();
   }, true);
 
   document.addEventListener('input', (e) => {
@@ -191,12 +221,29 @@
   /* Messages from the editor */
   window.addEventListener('message', (e) => {
     if (e.origin !== ORIGIN || e.source !== window.parent || !e.data || e.data.limbo !== 'command') return;
-    if (e.data.command === 'deselect') deactivate();
+    const d = e.data;
+    if (d.command === 'deselect') { deactivate(); clearImage(); }
+    /* Show an image chosen in the editor (uploads not yet published come as blob: URLs) */
+    if (d.command === 'set-src' && typeof d.key === 'string' && typeof d.url === 'string') {
+      document.querySelectorAll(IMG_SELECTOR).forEach((img) => {
+        if (img.getAttribute('data-c-src') !== d.key) return;
+        img.removeAttribute('srcset');
+        img.src = d.url;
+        img.classList.add('limbo-changed');
+      });
+    }
+    /* Map of unpublished uploads: "/uploads/x.webp" → blob: URL */
+    if (d.command === 'uploads' && d.map && typeof d.map === 'object') {
+      document.querySelectorAll('img').forEach((img) => {
+        const url = d.map[img.getAttribute('src')];
+        if (typeof url === 'string') img.src = url;
+      });
+    }
   });
 
   /* Tell the editor this page is ready, with the list of editable fields found */
-  const fields = [...document.querySelectorAll(SELECTOR)].map((el) => {
-    const k = kindOf(el);
+  const fields = [...document.querySelectorAll(SELECTOR + ',' + IMG_SELECTOR)].map((el) => {
+    const k = kindOf(el) || { kind: 'image', key: el.getAttribute('data-c-src') };
     const t = resolve(k.key);
     return t ? { file: t.file, path: t.path, kind: k.kind } : null;
   }).filter(Boolean);

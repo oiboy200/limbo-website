@@ -42,6 +42,8 @@
     baseCommit: null,
     files: new Map(),   // path → { sha, text, data }
     drafts: new Map(),  // path → data (edited copy)
+    uploads: new Map(), // "/uploads/x.webp" → { path, blob, url, published } (new images, committed with the drafts)
+    library: null,      // repository image paths, loaded on demand
     page: 'home',
     lang: 'it',
     device: 'desktop',
@@ -57,6 +59,7 @@
     $('#dialog-title').textContent = title;
     $('#dialog-body').innerHTML = bodyHTML;
     $('#dialog-actions').innerHTML = actions.map(([v, l, c]) => '<button class="btn ' + (c || 'ghost') + '" value="' + v + '">' + esc(l) + '</button>').join('');
+    d.returnValue = '';
     d.onclose = () => resolve(d.returnValue);
     d.showModal();
   });
@@ -161,6 +164,8 @@
   }
   const getAt = (obj, dotted) => dotted.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
 
+  const otherLang = (path) => path.replace(/^content\/(it|en)\//, (m, l) => 'content/' + (l === 'it' ? 'en' : 'it') + '/');
+
   function applyEdit(path, field, value) {
     const base = state.files.get(path);
     if (!base) return;
@@ -202,6 +207,136 @@
     return out.innerHTML;
   }
 
+  /* ---------------- images ---------------- */
+  /* Unpublished uploads are kept in IndexedDB (too big for localStorage), next to the text drafts */
+  const idb = (() => {
+    let opening = null;
+    const open = () => opening || (opening = new Promise((resolve, reject) => {
+      const r = indexedDB.open('limbo-visual', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('uploads');
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    }));
+    const run = async (mode, fn) => {
+      const db = await open();
+      return new Promise((resolve, reject) => {
+        const t = db.transaction('uploads', mode);
+        const req = fn(t.objectStore('uploads'));
+        t.oncomplete = () => resolve(req?.result);
+        t.onerror = () => reject(t.error);
+      });
+    };
+    return {
+      put: (key, value) => run('readwrite', (s) => s.put(value, key)).catch(() => {}),
+      all: () => run('readonly', (s) => s.getAll()).catch(() => []),
+      clear: () => run('readwrite', (s) => s.clear()).catch(() => {}),
+    };
+  })();
+  const uploadKey = (publicPath) => draftKey() + '|' + publicPath;
+  const displayURL = (value) => state.uploads.get(value)?.url || value;
+  const pendingUploads = () => {
+    const text = [...state.drafts.values()].map(serialize).join('\n');
+    return [...state.uploads.entries()].filter(([pub, u]) => !u.published && text.includes(JSON.stringify(pub).slice(1, -1))).map(([pub, u]) => ({ publicPath: pub, ...u }));
+  };
+  const frameCmd = (msg) => frame.contentWindow?.postMessage({ limbo: 'command', ...msg }, ORIGIN);
+  const sendUploadsMap = () => {
+    const map = {};
+    state.uploads.forEach((u, pub) => { map[pub] = u.url; });
+    if (Object.keys(map).length) frameCmd({ command: 'uploads', map });
+  };
+
+  const IMAGE_RE = /^(uploads|limbo_web_assets)\/.+\.(jpe?g|png|webp|gif|avif)$/i;
+  async function apiGet(path) {
+    if (state.token) return gh('GET', path);
+    const r = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    return r.json();
+  }
+  async function loadLibrary() {
+    if (state.library) return state.library;
+    const repo = '/repos/' + state.cfg.repo;
+    const branch = await apiGet(repo + '/branches/' + encodeURIComponent(state.cfg.branch));
+    const tree = await apiGet(repo + '/git/trees/' + branch.commit.commit.tree.sha + '?recursive=1');
+    state.library = tree.tree.filter((t) => t.type === 'blob' && IMAGE_RE.test(t.path)).map((t) => '/' + t.path);
+    return state.library;
+  }
+
+  const slugify = (name) => name.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'immagine';
+  async function convertImage(file) {
+    let bmp;
+    try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { bmp = await createImageBitmap(file); }
+    const MAX = 2400;
+    const k = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    const encode = (type, q) => new Promise((resolve) => canvas.toBlob(resolve, type, q));
+    let blob = await encode('image/webp', 0.86), ext = 'webp';
+    if (!blob || blob.type !== 'image/webp') { blob = await encode('image/jpeg', 0.88); ext = 'jpg'; }
+    return { blob, ext, w, h };
+  }
+  async function addUpload(file) {
+    if (!/^image\//.test(file.type)) throw new Error('Il file scelto non è un’immagine.');
+    const { blob, ext, w, h } = await convertImage(file);
+    const taken = new Set([...(state.library || []), ...state.uploads.keys()]);
+    const base = slugify(file.name);
+    let pub = '/uploads/' + base + '.' + ext;
+    for (let i = 2; taken.has(pub); i++) pub = '/uploads/' + base + '-' + i + '.' + ext;
+    const entry = { path: pub.slice(1), blob, url: URL.createObjectURL(blob), published: false };
+    state.uploads.set(pub, entry);
+    idb.put(uploadKey(pub), { publicPath: pub, path: entry.path, blob, draft: draftKey() });
+    return { pub, w, h, size: blob.size };
+  }
+  const blobToBase64 = (blob) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1]);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+
+  /* Set the image (same file in IT and EN) and refresh the preview */
+  async function setImage(sel, value) {
+    const other = otherLang(sel.file);
+    await loadFile(other);
+    applyEdit(sel.file, sel.path, value);
+    if (state.files.has(other)) applyEdit(other, sel.path, value);
+    frameCmd({ command: 'set-src', key: sel.key, url: displayURL(value) });
+    renderSelection();
+  }
+
+  async function chooseFromLibrary(sel) {
+    status('Carico la libreria immagini…');
+    let list = [];
+    try { list = await loadLibrary(); status(''); }
+    catch (err) { status('Libreria non disponibile', 'err'); await dialog('Libreria non disponibile', '<p>Non riesco a leggere l’elenco delle immagini da GitHub. Riprova tra poco.</p>'); return; }
+    const fresh = [...state.uploads.keys()].filter((p) => !list.includes(p));
+    const all = [...fresh, ...list.filter((p) => p.startsWith('/uploads/')), ...list.filter((p) => !p.startsWith('/uploads/'))];
+    const groups = {};
+    all.forEach((p) => { const g = fresh.includes(p) ? 'Caricate ora' : p.startsWith('/uploads/') ? 'Caricate dal CMS' : 'Progetti · ' + p.split('/')[2]; (groups[g] = groups[g] || []).push(p); });
+    const body = Object.entries(groups).map(([g, items]) => '<h3 class="lib-h">' + esc(g) + '</h3><div class="lib-grid">' + items.map((p) =>
+      '<button class="lib-item" value="pick:' + esc(p) + '" title="' + esc(p) + '"><img loading="lazy" src="' + esc(displayURL(p)) + '" alt=""><span>' + esc(p.split('/').pop()) + '</span></button>').join('') + '</div>').join('');
+    $('#dialog').classList.add('wide');
+    const choice = await dialog('Scegli un’immagine', body, [['cancel', 'Annulla']]);
+    $('#dialog').classList.remove('wide');
+    if (choice && choice.startsWith('pick:')) await setImage(sel, choice.slice(5));
+  }
+
+  async function uploadFor(sel, file) {
+    status('Preparo l’immagine…');
+    try {
+      await loadLibrary().catch(() => []);
+      const { pub, w, h, size } = await addUpload(file);
+      await setImage(sel, pub);
+      status('Immagine pronta: ' + w + '×' + h + ' px, ' + Math.round(size / 1024) + ' KB', 'ok');
+    } catch (err) {
+      console.error(err);
+      status('Immagine non caricata', 'err');
+      await dialog('Immagine non caricata', '<p>' + esc(err.message || 'Formato non supportato.') + '</p><p class="muted small">Usa JPG, PNG, WebP o HEIC (da iPhone).</p>');
+    }
+  }
+
   /* ---------------- drafts autosave ---------------- */
   const draftKey = () => 'limbo-visual-drafts:' + state.cfg.repo + ':' + state.cfg.branch;
   function saveDrafts() {
@@ -212,10 +347,14 @@
   async function offerDraftRestore() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch {}
-    if (!saved || !Object.keys(saved).length) return;
+    if (!saved || !Object.keys(saved).length) { idb.clear(); return; }
     const list = Object.keys(saved).map((p) => '<li>' + esc(fileLabel(p)) + '</li>').join('');
     const choice = await dialog('Bozza non pubblicata', '<p>Hai modifiche salvate in questo browser ma non ancora pubblicate:</p><ul>' + list + '</ul>', [['discard', 'Scarta'], ['restore', 'Ripristina', 'lime']]);
-    if (choice !== 'restore') { localStorage.removeItem(draftKey()); return; }
+    if (choice !== 'restore') { localStorage.removeItem(draftKey()); idb.clear(); return; }
+    for (const u of await idb.all()) {
+      if (u?.draft !== draftKey() || !(u.blob instanceof Blob)) continue;
+      state.uploads.set(u.publicPath, { path: u.path, blob: u.blob, url: URL.createObjectURL(u.blob), published: false });
+    }
     const stale = [];
     for (const [path, { data, sha }] of Object.entries(saved)) {
       const f = await loadFile(path);
@@ -230,17 +369,19 @@
   /* ---------------- publish ---------------- */
   function commitMessage() {
     const names = [...new Set([...state.drafts.keys()].map(fileLabel))];
-    return 'Editor visuale: aggiorna ' + names.join(', ');
+    const imgs = pendingUploads().length;
+    return 'Editor visuale: aggiorna ' + names.join(', ') + (imgs ? ' (+' + imgs + (imgs === 1 ? ' nuova immagine)' : ' nuove immagini)') : '');
   }
 
   async function publish() {
     if (!state.drafts.size) return;
     const changes = [...state.drafts.entries()].map(([path, data]) => ({ path, text: serialize(data) }));
+    const images = pendingUploads();
     if (LOCAL) {
-      await dialog('Modalità locale', '<p>In locale non viene pubblicato nulla. Questo è il commit che verrebbe creato:</p><p><b>' + esc(commitMessage()) + '</b></p><pre>' + esc(changes.map((c) => c.path).join('\n')) + '</pre>');
+      await dialog('Modalità locale', '<p>In locale non viene pubblicato nulla. Questo è il commit che verrebbe creato:</p><p><b>' + esc(commitMessage()) + '</b></p><pre>' + esc([...changes.map((c) => c.path), ...images.map((u) => u.path + '  (' + Math.round(u.blob.size / 1024) + ' KB)')].join('\n')) + '</pre>');
       return;
     }
-    const ok = await dialog('Pubblicare le modifiche?', '<p>Verrà creato un commit sul branch <b>' + esc(state.cfg.branch) + '</b>:</p><ul>' + [...new Set(changes.map((c) => fileLabel(c.path)))].map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul><p class="muted small">Il sito di anteprima si aggiorna in circa un minuto.</p>', [['cancel', 'Annulla'], ['ok', 'Pubblica', 'lime']]);
+    const ok = await dialog('Pubblicare le modifiche?', '<p>Verrà creato un commit sul branch <b>' + esc(state.cfg.branch) + '</b>:</p><ul>' + [...new Set(changes.map((c) => fileLabel(c.path)))].map((n) => '<li>' + esc(n) + '</li>').join('') + images.map((u) => '<li>Nuova immagine: ' + esc(u.path.split('/').pop()) + '</li>').join('') + '</ul><p class="muted small">Il sito di anteprima si aggiorna in circa un minuto.</p>', [['cancel', 'Annulla'], ['ok', 'Pubblica', 'lime']]);
     if (ok !== 'ok') return;
     $('#publish').disabled = true;
     status('Pubblicazione in corso…');
@@ -266,10 +407,18 @@
         const blob = await gh('POST', repo + '/git/blobs', { content: c.text, encoding: 'utf-8' });
         tree.push({ path: c.path, mode: '100644', type: 'blob', sha: blob.sha });
       }
+      const textEntries = tree.length;
+      for (const u of images) {
+        status('Carico ' + u.path.split('/').pop() + '…');
+        const blob = await gh('POST', repo + '/git/blobs', { content: await blobToBase64(u.blob), encoding: 'base64' });
+        tree.push({ path: u.path, mode: '100644', type: 'blob', sha: blob.sha });
+      }
       const newTree = await gh('POST', repo + '/git/trees', { base_tree: commit.tree.sha, tree });
       const newCommit = await gh('POST', repo + '/git/commits', { message: commitMessage(), tree: newTree.sha, parents: [head] });
       await gh('PATCH', repo + '/git/refs/heads/' + encodeURIComponent(state.cfg.branch), { sha: newCommit.sha, force: false });
-      tree.forEach((t, i) => { const c = changes[i]; state.files.set(c.path, { sha: t.sha, text: c.text, data: JSON.parse(c.text) }); });
+      tree.slice(0, textEntries).forEach((t, i) => { const c = changes[i]; state.files.set(c.path, { sha: t.sha, text: c.text, data: JSON.parse(c.text) }); });
+      images.forEach((u) => { const e = state.uploads.get(u.publicPath); if (e) e.published = true; if (state.library && !state.library.includes(u.publicPath)) state.library.unshift(u.publicPath); });
+      idb.clear();
       state.baseCommit = newCommit.sha;
       state.drafts.clear();
       saveDrafts();
@@ -307,7 +456,7 @@
       return;
     }
     if (d.limbo !== true) return;
-    if (d.type === 'ready') { state.sources = d.sources || {}; renderSEO(); }
+    if (d.type === 'ready') { state.sources = d.sources || {}; renderSEO(); sendUploadsMap(); }
     if (d.type === 'select') { state.selection = d.file ? d : null; renderSelection(); }
     if (d.type === 'edit' && typeof d.file === 'string' && typeof d.path === 'string') {
       if (!state.files.has(d.file)) return;
@@ -321,8 +470,32 @@
   function renderSelection() {
     const box = $('#selection');
     const s = state.selection;
-    if (!s) { box.innerHTML = '<span class="muted">Clicca un testo nella pagina per modificarlo direttamente.</span>'; return; }
+    if (!s) { box.innerHTML = '<span class="muted">Clicca un testo o una foto nella pagina per modificarli.</span>'; return; }
+    if (s.kind === 'image') { renderImagePanel(box, s); return; }
     box.innerHTML = '<div><span class="badge">' + state.lang.toUpperCase() + '</span>' + esc(fileLabel(s.file)) + '</div><div class="sel-path" style="margin-top:8px">' + esc(s.path) + '</div><div class="sel-hint">' + esc(KIND_HINT[s.kind] || '') + '</div>';
+  }
+
+  async function renderImagePanel(box, s) {
+    await loadFile(s.file);
+    if (s.altFile) { await loadFile(s.altFile); await loadFile(otherLang(s.altFile)); }
+    if (state.selection !== s) return;
+    const value = getAt(current(s.file) || {}, s.path) || '';
+    const altOf = (lang) => { const f = s.altFile && (lang === state.lang ? s.altFile : otherLang(s.altFile)); return f ? (getAt(current(f) || {}, s.altPath) || '') : ''; };
+    const langs = state.lang === 'it' ? ['it', 'en'] : ['en', 'it'];
+    box.innerHTML = '<div><span class="badge">Foto</span>' + esc(fileLabel(s.file).replace(/ · (IT|EN)$/, '')) + '</div>'
+      + '<div class="img-preview"><img src="' + esc(displayURL(value)) + '" alt=""></div>'
+      + '<div class="sel-path">' + esc(String(value).split('/').pop() || '—') + (state.uploads.has(value) && !state.uploads.get(value).published ? ' <b>· nuova</b>' : '') + '</div>'
+      + '<div class="img-actions"><button type="button" class="btn" id="img-upload">Carica dal computer</button><button type="button" class="btn ghost" id="img-library">Libreria</button></div>'
+      + '<input type="file" id="img-file" accept="image/*" hidden>'
+      + (s.altFile ? langs.map((l) => '<label>Descrizione della foto · ' + l.toUpperCase() + '<input type="text" data-alt-lang="' + l + '" value="' + esc(altOf(l)) + '" placeholder="Cosa si vede nella foto"></label>').join('') : '')
+      + '<div class="sel-hint">La foto è la stessa in italiano e in inglese. Le foto caricate vengono ridotte a max 2400 px e convertite in WebP.</div>';
+    $('#img-upload').onclick = () => $('#img-file').click();
+    $('#img-file').onchange = (e) => { const f = e.target.files?.[0]; if (f) uploadFor(s, f); };
+    $('#img-library').onclick = () => chooseFromLibrary(s);
+    box.querySelectorAll('[data-alt-lang]').forEach((input) => input.addEventListener('input', () => {
+      const f = input.dataset.altLang === state.lang ? s.altFile : otherLang(s.altFile);
+      if (state.files.has(f)) applyEdit(f, s.altPath, input.value);
+    }));
   }
 
   function renderSEO() {
@@ -341,7 +514,7 @@
 
   function renderChanges() {
     const n = state.drafts.size;
-    $('#changes').innerHTML = n ? [...state.drafts.keys()].map((p) => '<li>' + esc(fileLabel(p)) + '</li>').join('') : '<li class="muted">Nessuna modifica.</li>';
+    $('#changes').innerHTML = n ? [...state.drafts.keys()].map((p) => '<li>' + esc(fileLabel(p)) + '</li>').join('') + pendingUploads().map((u) => '<li>Nuova immagine: ' + esc(u.path.split('/').pop()) + '</li>').join('') : '<li class="muted">Nessuna modifica.</li>';
     $('#publish').disabled = !n || (!state.token && !LOCAL);
     $('#publish').textContent = n ? 'Pubblica (' + n + ')' : 'Pubblica';
     $('#discard').disabled = !n;
@@ -366,7 +539,9 @@
   $('#discard').addEventListener('click', async () => {
     const ok = await dialog('Scartare le modifiche?', '<p>Tutte le modifiche non pubblicate andranno perse.</p>', [['cancel', 'Annulla'], ['ok', 'Scarta', 'lime']]);
     if (ok !== 'ok') return;
-    state.drafts.clear(); saveDrafts(); renderChanges(); status(''); loadFrame();
+    state.drafts.clear(); saveDrafts(); idb.clear();
+    state.uploads.forEach((u, pub) => { if (!u.published) { URL.revokeObjectURL(u.url); state.uploads.delete(pub); } });
+    renderChanges(); status(''); loadFrame();
   });
   window.addEventListener('beforeunload', (e) => { if (state.drafts.size) { e.preventDefault(); e.returnValue = ''; } });
 

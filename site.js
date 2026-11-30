@@ -285,5 +285,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   window.__limboContent={lang,page:pageId,sources:{site:'content/'+lang+'/site.json',page:pageFiles[pageId]?'content/'+lang+'/'+pageFiles[pageId]:null}};
   document.documentElement.classList.add('limbo-content-ready');
   document.dispatchEvent(new CustomEvent('limbo:content-ready',{detail:{lang,page:pageId}}));
-  if(EDIT){const b=document.createElement('script');b.src='/admin/visual/bridge.js?v=2';document.head.append(b);}
+  if(EDIT){const b=document.createElement('script');b.src='/admin/visual/bridge.js?v=3';document.head.append(b);}
 })();

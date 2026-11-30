@@ -58,5 +58,20 @@ dialog h2{margin:0 0 10px;font-size:18px}
 dialog menu{display:flex;justify-content:flex-end;gap:8px;padding:0;margin:20px 0 0}
 dialog pre{max-height:300px;overflow:auto;background:#f4f1eb;padding:10px;border-radius:6px;font-size:11px}
 
+/* image panel */
+.img-preview{margin:10px 0 8px;background:#fff;border:1px solid #dedad1;border-radius:6px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}
+.img-preview img{width:100%;height:100%;object-fit:contain;display:block}
+.img-actions{display:flex;gap:8px;margin:10px 0 4px}
+.img-actions .btn{flex:1;padding:0 8px}
+/* image library */
+dialog.wide{max-width:920px;width:94vw}
+dialog.wide #dialog-body{max-height:66vh;overflow:auto}
+.lib-h{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#4a4944;margin:16px 0 8px}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.lib-item{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:5px;border-radius:6px;padding:4px;border:2px solid transparent}
+.lib-item:hover,.lib-item:focus-visible{border-color:#171717}
+.lib-item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;background:#f4f1eb;display:block}
+.lib-item span{font-size:10px;color:#55544e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 @media(max-width:1100px){.brand span,.user{display:none}}
 @media(max-width:900px){.workspace{grid-template-columns:1fr}.panel{display:none}.status{display:none}select{min-width:120px}}
