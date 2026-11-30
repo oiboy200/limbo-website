@@ -59,11 +59,13 @@ e solo se chi fa login ha già accesso in scrittura a quel repository.
 
 ## B — Pubblicare il Worker `limbo-cms-auth-v2`
 
-1. Apri il pulsante di deploy ufficiale:
-   `https://deploy.workers.cloudflare.com/?url=https://github.com/sveltia/sveltia-cms-auth`
-   e, quando lo chiede, dai al Worker il nome **`limbo-cms-auth-v2`**
+1. Cloudflare → **Workers & Pages → Create → Create Worker** → nome **`limbo-cms-auth-v2`** → **Deploy**
    (l'URL deve risultare `https://limbo-cms-auth-v2.giovanniongaro86.workers.dev`, già impostato nel CMS dell'anteprima).
-   In alternativa: `git clone https://github.com/sveltia/sveltia-cms-auth`, cambia `name` in `wrangler.toml`, poi `npx wrangler deploy`.
+   Poi **Edit code** → sostituisci tutto con il contenuto di `cloudflare/sveltia-cms-auth.js` → **Deploy**.
+   Il file è il Worker ufficiale `sveltia/sveltia-cms-auth` (commit fissato, vedi intestazione) con una sola
+   modifica LIMBO: se `ALLOWED_DOMAINS` manca, rifiuta il login invece di consegnare il token a qualunque sito.
+   (Non usare il pulsante "Deploy to Cloudflare" del progetto originale: crea una copia del repository nel tuo
+   GitHub e collega Cloudflare al tuo account GitHub, permessi che non servono.)
 2. Worker → **Settings → Variables and Secrets** → aggiungi:
    - `GITHUB_CLIENT_ID` = Client ID della GitHub App (tipo Text)
    - `GITHUB_CLIENT_SECRET` = Client secret della GitHub App (tipo **Secret**)

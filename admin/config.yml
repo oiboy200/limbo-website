@@ -19,9 +19,23 @@ backend:
   base_url: https://limbo-cms-auth-v2.giovanniongaro86.workers.dev
   auth_endpoint: auth
   auth_methods: [oauth]
+  # Readable commit history. {{collection}} = label_singular, {{slug}} = file name (home, about…)
+  commit_messages:
+    create: 'CMS: crea {{collection}} “{{slug}}”'
+    update: 'CMS: aggiorna {{collection}} “{{slug}}”'
+    delete: 'CMS: elimina {{collection}} “{{slug}}”'
+    uploadMedia: 'CMS: carica immagine {{path}}'
+    deleteMedia: 'CMS: elimina immagine {{path}}'
 
 media_folder: "uploads"
 public_folder: "/uploads"
+# Optimised project / gallery photos already in the repository (one subfolder per work).
+# Declared so the CMS can browse them and show their thumbnails.
+asset_collections:
+  - name: project_images
+    label: Foto progetti e archivio (limbo_web_assets)
+    media_folder: /limbo_web_assets
+    public_folder: /limbo_web_assets
 site_url: "https://refactor-content-model.limbo-website.pages.dev"
 display_url: "https://refactor-content-model.limbo-website.pages.dev"
 logo:
@@ -30,6 +44,7 @@ logo:
 collections:
   - name: content
     label: PAGINE DEL SITO
+    label_singular: pagina
     i18n: true
     files:
       # ------------------------------------------------------------ HOMEPAGE
@@ -218,6 +233,7 @@ collections:
   # ============================================================== GLOBAL
   - name: settings
     label: IMPOSTAZIONI GENERALI
+    label_singular: impostazioni
     i18n: true
     files:
       - name: site
