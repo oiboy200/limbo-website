@@ -1,0 +1,62 @@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#e9e6df;color:#171717;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Inter",Arial,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.muted{color:#6b6a64}.small{font-size:12px}
+
+.topbar{position:fixed;inset:0 0 auto 0;height:56px;display:flex;align-items:center;gap:10px;white-space:nowrap;padding:0 14px;background:#f4f1eb;border-bottom:1px solid #d6d2c8;z-index:10}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.brand img{height:18px;width:auto}
+select{height:34px;padding:0 10px;border:1px solid #cfcbc1;border-radius:6px;background:#fff;min-width:150px}
+.topbar>*{flex-shrink:0}
+.seg{display:inline-flex;border:1px solid #cfcbc1;border-radius:6px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:7px 11px;cursor:pointer;font-size:12px;font-weight:600}
+.seg button.on{background:#171717;color:#fff}
+.spacer{flex:1 1 0;min-width:0}
+.status{flex-shrink:1!important;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#55544e;max-width:300px;text-align:right}
+.status.err{color:#b3261e}.status.ok{color:#1b6b2a}
+.btn{height:34px;padding:0 14px;border-radius:6px;border:1px solid #171717;background:#171717;color:#fff;font-weight:700;font-size:12px;letter-spacing:.03em;cursor:pointer}
+.btn.lime{background:#d4fa36;border-color:#d4fa36;color:#171717}
+.btn.ghost{background:transparent;color:#171717}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.big{height:44px;padding:0 22px;font-size:13px}
+.user{font-size:12px;color:#55544e}
+
+.workspace{position:fixed;inset:56px 0 0 0;display:grid;grid-template-columns:1fr 300px}
+.stage{overflow:auto;display:flex;justify-content:center;padding:14px}
+.frame-wrap{width:100%;height:100%;background:#fff;box-shadow:0 2px 18px rgba(0,0,0,.12);transition:width .25s}
+.frame-wrap.mobile{width:390px;height:844px;max-height:100%;border-radius:22px;overflow:hidden;border:8px solid #171717}
+iframe{width:100%;height:100%;border:0;display:block;background:#ffd21a}
+
+.panel{overflow:auto;background:#f4f1eb;border-left:1px solid #d6d2c8;padding:6px 16px 30px}
+.panel section{padding:14px 0;border-bottom:1px solid #dedad1}
+.panel h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 10px;color:#4a4944}
+.panel h2 small{letter-spacing:0;font-weight:600;color:#171717}
+.panel label{display:block;font-size:12px;font-weight:600;margin:10px 0 0}
+.panel input,.panel textarea{display:block;width:100%;margin-top:5px;padding:8px 9px;border:1px solid #cfcbc1;border-radius:6px;background:#fff;font-weight:400}
+.panel textarea{resize:vertical}
+.sel-path{font:12px/1.4 ui-monospace,Menlo,monospace;background:#fff;border:1px solid #dedad1;border-radius:6px;padding:7px 8px;word-break:break-all}
+.sel-hint{font-size:12px;color:#55544e;margin-top:8px}
+.badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#171717;color:#fff;border-radius:4px;padding:2px 6px;margin-right:6px}
+.changes{list-style:none;margin:0;padding:0;font-size:12px}
+.changes li{padding:5px 0;border-bottom:1px dashed #dedad1}
+.changes li:last-child{border:0}
+.help ul{margin:0;padding-left:18px;font-size:12px;color:#4a4944}
+.help li{margin:4px 0}
+kbd{font:11px ui-monospace,Menlo,monospace;background:#fff;border:1px solid #cfcbc1;border-radius:4px;padding:0 4px}
+
+.overlay{position:fixed;inset:0;background:rgba(244,241,235,.96);display:grid;place-items:center;z-index:50}
+.overlay[hidden]{display:none}
+.card{width:min(420px,90vw);text-align:center;background:#fff;border:1px solid #dedad1;border-radius:12px;padding:36px 30px}
+.card img{height:26px;width:auto}
+.card h1{font-size:26px;letter-spacing:-.03em;margin:14px 0 6px}
+.card p{margin:8px 0 22px;color:#4a4944}
+
+dialog{border:1px solid #d6d2c8;border-radius:10px;padding:22px 24px;max-width:520px;width:90vw}
+dialog::backdrop{background:rgba(23,23,23,.35)}
+dialog h2{margin:0 0 10px;font-size:18px}
+dialog menu{display:flex;justify-content:flex-end;gap:8px;padding:0;margin:20px 0 0}
+dialog pre{max-height:300px;overflow:auto;background:#f4f1eb;padding:10px;border-radius:6px;font-size:11px}
+
+@media(max-width:1100px){.brand span,.user{display:none}}
+@media(max-width:900px){.workspace{grid-template-columns:1fr}.panel{display:none}.status{display:none}select{min-width:120px}}

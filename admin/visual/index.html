@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f4f1eb">
+<title>LIMBO — Editor visuale</title>
+<link rel="stylesheet" href="/admin/visual/editor.css?v=1">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/admin/visual/" title="Editor visuale LIMBO"><img src="/assets/limbo-wordmark.png" alt="LIMBO"><span>Editor</span></a>
+  <label class="field-inline"><span class="sr">Pagina</span><select id="page"></select></label>
+  <div class="seg" id="lang" role="group" aria-label="Lingua">
+    <button type="button" data-lang="it" class="on">IT</button><button type="button" data-lang="en">EN</button>
+  </div>
+  <div class="seg" id="device" role="group" aria-label="Dispositivo">
+    <button type="button" data-device="desktop" class="on">Desktop</button><button type="button" data-device="mobile">Mobile</button>
+  </div>
+  <div class="spacer"></div>
+  <span id="status" class="status" role="status" aria-live="polite"></span>
+  <button type="button" id="discard" class="btn ghost" disabled>Scarta</button>
+  <button type="button" id="publish" class="btn lime" disabled>Pubblica</button>
+  <span id="user" class="user"></span>
+</header>
+
+<main class="workspace">
+  <section class="stage" id="stage">
+    <div class="frame-wrap" id="frame-wrap"><iframe id="frame" title="Anteprima modificabile del sito LIMBO"></iframe></div>
+  </section>
+  <aside class="panel">
+    <section>
+      <h2>Elemento selezionato</h2>
+      <div id="selection" class="muted">Clicca un testo nella pagina per modificarlo direttamente.</div>
+    </section>
+    <section id="seo-box" hidden>
+      <h2>SEO della pagina <small id="seo-lang"></small></h2>
+      <label>Titolo nella scheda del browser<input id="seo-title" type="text" autocomplete="off"></label>
+      <label>Descrizione per Google<textarea id="seo-description" rows="3"></textarea></label>
+    </section>
+    <section>
+      <h2>Da pubblicare</h2>
+      <ul id="changes" class="changes"><li class="muted">Nessuna modifica.</li></ul>
+    </section>
+    <section class="help">
+      <h2>Come si usa</h2>
+      <ul>
+        <li>Clicca un testo e scrivi. <kbd>Esc</kbd> per chiudere.</li>
+        <li>Titoli grandi: <kbd>Invio</kbd> va a capo.</li>
+        <li>Testi lunghi: barra con grassetto, corsivo e link.</li>
+        <li>Le modifiche restano in bozza finché non premi <b>Pubblica</b>.</li>
+      </ul>
+    </section>
+  </aside>
+</main>
+
+<div class="overlay" id="login" hidden>
+  <div class="card">
+    <img src="/assets/limbo-wordmark.png" alt="LIMBO">
+    <h1>Editor visuale</h1>
+    <p>Accedi con GitHub per modificare testi e contenuti direttamente sul sito.</p>
+    <button type="button" class="btn lime big" id="login-btn">Accedi con GitHub</button>
+    <p class="muted small" id="login-msg"></p>
+  </div>
+</div>
+
+<dialog id="dialog"><form method="dialog"><h2 id="dialog-title"></h2><div id="dialog-body"></div><menu id="dialog-actions"></menu></form></dialog>
+
+<script src="/admin/visual/editor.js?v=1"></script>
+</body>
+</html>

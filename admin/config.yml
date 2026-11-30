@@ -8,14 +8,14 @@ i18n:
   locales: [it, en]
   default_locale: it
 
-# ⚠️ PREVIEW CONFIGURATION (branch refactor/content-model)
-# The CMS saves to the preview branch, never to main, and logs in through the new
+# ⚠️ PREVIEW CONFIGURATION (branch feature/visual-editor)
+# The CMS and the visual editor save to this preview branch, never to main, and logs in through the new
 # GitHub App Worker (limbo-cms-auth-v2). Before merging into main restore:
 #   branch: main   ·   site_url/display_url: https://limbo-website.pages.dev
 backend:
   name: github
   repo: oiboy200/limbo-website
-  branch: refactor/content-model
+  branch: feature/visual-editor
   base_url: https://limbo-cms-auth-v2.giovanniongaro86.workers.dev
   auth_endpoint: auth
   auth_methods: [oauth]
@@ -36,8 +36,8 @@ asset_collections:
     label: Foto progetti e archivio (limbo_web_assets)
     media_folder: /limbo_web_assets
     public_folder: /limbo_web_assets
-site_url: "https://refactor-content-model.limbo-website.pages.dev"
-display_url: "https://refactor-content-model.limbo-website.pages.dev"
+site_url: "https://feature-visual-editor.limbo-website.pages.dev"
+display_url: "https://feature-visual-editor.limbo-website.pages.dev"
 logo:
   src: "/assets/limbo-wordmark.png"
 

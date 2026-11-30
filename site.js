@@ -100,8 +100,14 @@ document.addEventListener('DOMContentLoaded',()=>{
 ------------------------------------------------------------------- */
 (async function limboContent(){
   const LANGS=['it','en'],DEFAULT_LANG='it';
+  const params=new URLSearchParams(location.search);
+  /* Visual editor: the page runs inside /admin/visual/ (same origin) with ?edit=1.
+     Content is then requested from the editor, which holds unpublished drafts. */
+  let EDIT=false;
+  if(params.get('edit')==='1'&&window.parent!==window){try{EDIT=window.parent.location.origin===location.origin;}catch(e){EDIT=false;}}
   let stored=null;try{stored=localStorage.getItem('limbo-language');}catch(e){}
-  const lang=LANGS.includes(stored)?stored:DEFAULT_LANG;
+  const requested=params.get('lang');
+  const lang=LANGS.includes(requested)?requested:LANGS.includes(stored)?stored:DEFAULT_LANG;
   document.documentElement.lang=lang;
   document.querySelectorAll('.language-option').forEach(b=>{
     const active=b.dataset.lang===lang;
@@ -110,7 +116,17 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
 
   const pageId=document.body?.dataset.page||'home';
-  const get=async path=>{try{const r=await fetch(path,{cache:'no-cache'});return r.ok?await r.json():null;}catch(e){return null;}};
+  const fetchJSON=async path=>{try{const r=await fetch(path,{cache:'no-cache'});return r.ok?await r.json():null;}catch(e){return null;}};
+  let askEditor=null;
+  if(EDIT){
+    const pending=new Map();let seq=0;
+    window.addEventListener('message',e=>{
+      if(e.origin!==location.origin||e.source!==window.parent||!e.data||e.data.limbo!=='content')return;
+      const done=pending.get(e.data.id);if(done){pending.delete(e.data.id);done(e.data.data??null);}
+    });
+    askEditor=path=>new Promise(resolve=>{const id=++seq;pending.set(id,resolve);window.parent.postMessage({limbo:'get',id,path:path.replace(/^\//,'')},location.origin);setTimeout(()=>{if(pending.has(id)){pending.delete(id);resolve(null);}},15000);});
+  }
+  const get=path=>askEditor?askEditor(path):fetchJSON(path);
   const base='/content/'+lang+'/';
   const pageFiles={home:'pages/home.json',projects:'pages/projects.json',about:'pages/about.json',custom:'pages/custom.json',contact:'pages/contact.json'};
   const [media,site,page,projectData,galleryData]=await Promise.all([
@@ -246,6 +262,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
   }
 
+  /* Which file each "site." / "page." key lives in (used by the visual editor) */
+  window.__limboContent={lang,page:pageId,sources:{site:'content/'+lang+'/site.json',page:pageFiles[pageId]?'content/'+lang+'/'+pageFiles[pageId]:null}};
   document.documentElement.classList.add('limbo-content-ready');
   document.dispatchEvent(new CustomEvent('limbo:content-ready',{detail:{lang,page:pageId}}));
+  if(EDIT){const b=document.createElement('script');b.src='/admin/visual/bridge.js?v=2';document.head.append(b);}
 })();
