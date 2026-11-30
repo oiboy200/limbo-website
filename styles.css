@@ -580,7 +580,9 @@ html.lenis.lenis-stopped{overflow:hidden}
 .site-header nav .menu-language{display:none}
 @media(max-width:760px){
  .site-header>.language-switch{display:none}
- .site-header .menu-toggle{margin-right:0}
+ .site-header .menu-toggle{margin-right:-4px;padding:4px;font-size:34px;line-height:1;color:var(--ink);-webkit-text-fill-color:var(--ink);-webkit-tap-highlight-color:transparent}
+ .site-header nav{gap:24px;padding-top:30px;padding-bottom:32px}
+ .site-header nav a{font-size:22px;letter-spacing:.02em}
  .site-header nav .menu-language{display:flex;align-self:flex-start;gap:12px;margin-top:6px;padding-top:20px;border-top:1px solid var(--line);width:100%;font-size:18px;letter-spacing:-.02em;color:var(--ink)}
  .site-header nav .menu-language span{color:var(--ink)}
  .site-header nav .menu-language .language-option{-webkit-appearance:none;appearance:none;font-size:18px;padding:4px 0;color:var(--ink);-webkit-text-fill-color:var(--ink);-webkit-tap-highlight-color:transparent;outline:none}
