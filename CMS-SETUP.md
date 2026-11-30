@@ -1,18 +1,29 @@
 LIMBO — CMS
 ===========
 
-Il sito è predisposto per Decap CMS. Il pannello sarà raggiungibile da /admin e consente di gestire testi delle pagine, progetti e immagini. I contenuti vengono salvati in JSON dentro il repository GitHub; il frontend legge questi file e li mostra nelle pagine.
+Pannello: https://limbo-website.pages.dev/admin/ (Sveltia CMS, compatibile con la configurazione Decap).
+Configurazione: admin/config.yml. Anteprime: admin/preview.js + admin/preview.css.
+Ogni salvataggio crea un commit su GitHub (oiboy200/limbo-website, branch main) e Cloudflare Pages ripubblica il sito.
 
-REPOSITORY
-- GitHub: https://github.com/oiboy200/limbo-website
-- Branch: main
+LINGUE
+- "Traduci" (i18n: true): il campo si compila separatamente in IT e in EN.
+- "Duplica" (i18n: duplicate): immagini, link, slug, interruttori → si modificano solo in italiano e valgono per entrambe le lingue.
+- Strumento di supporto: /admin/translate.html (traduzione automatica IT → EN da rileggere).
 
-PUBBLICAZIONE E ACCESSO
-1. Pubblicare il repository su Netlify collegando GitHub.
-2. Configurare l'autenticazione OAuth richiesta dal backend GitHub di Decap CMS. Tutti gli editor devono avere accesso in scrittura al repository, oppure va configurato un provider OAuth intermediario.
-3. Aggiornare site_url e display_url in admin/config.yml con l'indirizzo Netlify effettivo.
-4. Verificare /admin, login, salvataggio di una pagina, caricamento immagine e aggiornamento del sito.
-5. Solo dopo i test, collegare il dominio Aruba modificando i DNS indicati da Netlify.
+LOGIN (Cloudflare Worker: cloudflare/limbo-cms-auth.js)
+Il CMS usa un'app OAuth GitHub tramite il Worker https://limbo-cms-auth.giovanniongaro86.workers.dev
+Variabili del Worker (Cloudflare → Workers → limbo-cms-auth → Settings → Variables and Secrets):
+- GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET   (obbligatorie, segrete)
+- ALLOWED_ORIGINS   (facoltativa) domini aggiuntivi autorizzati, separati da virgola,
+                     es. https://www.limbocornici.it  — da aggiungere quando si collega il dominio
+- GITHUB_SCOPE      (facoltativa) predefinito "public_repo" (sufficiente finché il repository è pubblico).
+                     Impostare "repo" solo se il repository diventa privato.
+Callback dell'app OAuth su GitHub: https://limbo-cms-auth.giovanniongaro86.workers.dev/callback
 
-NOTA
-Il CMS non è attivo finché hosting e autenticazione non sono configurati. Il backend Git Gateway di Netlify è deprecato per nuove configurazioni; per questo pacchetto è impostato il backend GitHub. Richiede una configurazione OAuth e account GitHub con permesso di scrittura.
+Il Worker NON si aggiorna con il push su GitHub: dopo una modifica di cloudflare/limbo-cms-auth.js
+va ripubblicato a mano (dashboard Cloudflare → Edit code → incolla → Deploy, oppure wrangler).
+
+DOMINIO DEFINITIVO
+Quando il dominio (es. limbocornici.it) viene collegato a Cloudflare Pages:
+1. aggiungerlo in ALLOWED_ORIGINS del Worker;
+2. aggiornare site_url e display_url in admin/config.yml.

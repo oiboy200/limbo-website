@@ -77,147 +77,175 @@ function initWorkshopImageMotion(){
 }
 document.addEventListener('DOMContentLoaded',initWorkshopImageMotion);
 
-(async function(){
-  const get=async(path)=>{try{const r=await fetch(path);return r.ok?await r.json():null;}catch(e){return null;}};
-  const setText=(selector,value)=>{const el=document.querySelector(selector);if(el&&value!==undefined&&value!==null)el.textContent=value;};
-  const setHTML=(selector,value)=>{const el=document.querySelector(selector);if(el&&value!==undefined&&value!==null)el.innerHTML=value;};
-  const page=location.pathname.split('/').pop().replace('.html','')||'index';
-  const lang=localStorage.getItem('limbo-language')||'it';
+/* Mobile menu */
+document.addEventListener('DOMContentLoaded',()=>{
+  const button=document.querySelector('.menu-toggle'),nav=document.querySelector('.site-header nav');
+  if(!button||!nav)return;
+  const set=open=>{nav.classList.toggle('open',open);button.setAttribute('aria-expanded',String(open));};
+  button.addEventListener('click',()=>set(!nav.classList.contains('open')));
+  nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>set(false)));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});
+});
+
+/* ------------------------------------------------------------------
+   CONTENT LAYER
+   Every editable text/image lives in /content/{it,en}/… (managed by the CMS).
+   HTML elements declare where their content comes from:
+     data-c="site.nav.projects"      → text
+     data-c-title="page.title"       → text, "\n" = line break, "®" = superscript span
+     data-c-html="page.body"         → rich text (HTML)
+     data-c-src / data-c-alt / data-c-href / data-c-aria → attributes
+   "site." = content/{lang}/site.json, "page." = the current page file.
+   The text already in the HTML is only a fallback.
+------------------------------------------------------------------- */
+(async function limboContent(){
+  const LANGS=['it','en'],DEFAULT_LANG='it';
+  let stored=null;try{stored=localStorage.getItem('limbo-language');}catch(e){}
+  const lang=LANGS.includes(stored)?stored:DEFAULT_LANG;
   document.documentElement.lang=lang;
-  document.querySelectorAll('.language-option').forEach(b=>{b.classList.toggle('active',b.dataset.lang===lang);b.setAttribute('aria-pressed',String(b.dataset.lang===lang));b.addEventListener('click',()=>{if(b.dataset.lang!==lang){localStorage.setItem('limbo-language',b.dataset.lang);location.reload();}});});
-  const field=(obj,key)=>obj?.[key]??'';
-  const settings=await get('/content/shared-media.json');
-  if(settings?.logo)document.querySelectorAll('.mini-logo img,.footer-logo img,.big-logo').forEach(img=>img.src=settings.logo);
-  const home=await get('/content/'+lang+'/pages/home.json');
-  const pages={};
-  for(const name of ['about','custom','contact'])pages[name]=await get('/content/'+lang+'/pages/'+name+'.json');
-  const projectData=await get('/content/'+lang+'/projects.json'),projects=projectData?.projects||[];
-  const navLabels=lang==='it'?['Progetti','Studio','Su misura','Contatti']:['Projects','About','Custom','Contact'];
-  document.querySelectorAll('.site-header nav a,.footer-links a').forEach((a,i)=>{if(navLabels[i])a.textContent=navLabels[i];});
-  document.querySelectorAll('.site-footer > div:first-of-type span').forEach((el,i)=>el.textContent=lang==='it'?(i?'Cornici e specchi su misura':'Vicenza, Italia'):(i?'Custom frames & mirrors':'Vicenza, Italy'));
-  if(home&&page==='index'){
-    const image=(selector,path,alt)=>{const el=document.querySelector(selector);if(el&&path){el.src=path; if(alt)el.alt=alt;}};
-    image('.home-image-section img',home.workshop_image||settings?.home_workshop,'LIMBO — workshop, hand-finished frames');
-    image('.custom-feature-image img',home.custom_image||settings?.home_custom,'LIMBO — custom framing');
-    image('.home-about .about-split img',home.about_image||settings?.home_about,'LIMBO — the workshop');
-    const sections={workshop:document.querySelector('.workshop-image'),custom:document.querySelector('.home-custom'),featured:document.querySelector('.home-featured'),about:document.querySelector('.home-about'),contact:document.querySelector('.home-contact')};
-    Object.entries(home.section_visibility||{}).forEach(([key,visible])=>{if(sections[key]){sections[key].hidden=visible===false;sections[key].style.display=visible===false?'none':'';}});
-    const order=Array.isArray(home.section_order)?home.section_order:['workshop','custom','featured','about','contact'];
+  document.querySelectorAll('.language-option').forEach(b=>{
+    const active=b.dataset.lang===lang;
+    b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
+    b.addEventListener('click',()=>{if(b.dataset.lang!==lang){try{localStorage.setItem('limbo-language',b.dataset.lang);}catch(e){}location.reload();}});
+  });
+
+  const pageId=document.body?.dataset.page||'home';
+  const get=async path=>{try{const r=await fetch(path,{cache:'no-cache'});return r.ok?await r.json():null;}catch(e){return null;}};
+  const base='/content/'+lang+'/';
+  const pageFiles={home:'pages/home.json',projects:'pages/projects.json',about:'pages/about.json',custom:'pages/custom.json',contact:'pages/contact.json'};
+  const [media,site,page,projectData,galleryData]=await Promise.all([
+    get('/content/shared-media.json'),
+    get(base+'site.json'),
+    pageFiles[pageId]?get(base+pageFiles[pageId]):null,
+    ['home','projects','project'].includes(pageId)?get(base+'projects.json'):null,
+    pageId==='custom'?get(base+'custom-gallery.json'):null
+  ]);
+  const projects=Array.isArray(projectData?.projects)?projectData.projects:[];
+  const data={site:site||{},page:page||{}};
+  const S=(path,fallback='')=>{const v=path.split('.').reduce((o,k)=>o==null?undefined:o[k],data);return v===undefined||v===null||v===''?fallback:v;};
+  const has=v=>v!==undefined&&v!==null&&v!=='';
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const titleHTML=s=>esc(s).replace(/\r?\n/g,'<br>').replace(/®/g,'<span>®</span>');
+  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+
+  /* Generic bindings */
+  const bind=(root=document)=>{
+    const each=(attr,fn)=>root.querySelectorAll('['+attr+']').forEach(n=>{const v=S(n.getAttribute(attr),null);if(has(v))fn(n,v);});
+    each('data-c',(n,v)=>{n.textContent=v;});
+    each('data-c-title',(n,v)=>{n.innerHTML=titleHTML(v);});
+    each('data-c-html',(n,v)=>{n.innerHTML=v;});
+    each('data-c-src',(n,v)=>{n.src=v;});
+    each('data-c-alt',(n,v)=>{n.alt=v;});
+    each('data-c-href',(n,v)=>{n.href=v;});
+    each('data-c-aria',(n,v)=>{n.setAttribute('aria-label',v);});
+  };
+  bind();
+
+  if(media?.logo)document.querySelectorAll('.mini-logo img,.footer-logo img,.big-logo,.logo-flight').forEach(img=>{if(img.getAttribute('src')!==media.logo)img.src=media.logo;});
+
+  const setSEO=(title,description)=>{
+    if(has(title))document.title=title;
+    if(has(description)){let m=document.querySelector('meta[name="description"]');if(!m){m=el('meta');m.name='description';document.head.append(m);}m.content=description;}
+  };
+  setSEO(S('page.seo.title'),S('page.seo.description'));
+  const projectURL=p=>'project-japan.html?project='+encodeURIComponent(p.slug||'');
+
+  /* Homepage: section order/visibility + featured projects */
+  if(pageId==='home'){
     const main=document.querySelector('.limbo-home');
+    const sections={};document.querySelectorAll('[data-section]').forEach(s=>{sections[s.dataset.section]=s;});
+    const visibility=page?.section_visibility||{};
+    Object.entries(sections).forEach(([key,s])=>{const hidden=visibility[key]===false;s.hidden=hidden;s.style.display=hidden?'none':'';});
+    const order=Array.isArray(page?.section_order)?page.section_order:['workshop','custom','featured','about','contact'];
     if(main)order.forEach(key=>{if(sections[key])main.appendChild(sections[key]);});
-    const featuredGrid=document.querySelector('.home-projects');
-    const featuredProjects=projects.filter(project=>project.featured);
-    if(featuredGrid&&featuredProjects.length){
-      featuredGrid.innerHTML='';
-      featuredProjects.forEach((project,index)=>{
-        const a=document.createElement('a');a.className='home-project '+(index%2===0?'home-project-a':'home-project-b');
-        a.href='project-japan.html?project='+encodeURIComponent(project.slug);
-        const im=document.createElement('img');im.src=project.cover;im.alt=field(project,'title');im.loading='lazy';a.append(im);
-        const meta=document.createElement('div'),name=document.createElement('b'),year=document.createElement('span');
-        name.textContent=field(project,'title');year.textContent=project.year||'';meta.append(name,year);a.append(meta);featuredGrid.append(a);
+    const grid=document.querySelector('.home-projects');
+    const featured=projects.filter(p=>p.featured);
+    if(grid&&featured.length){
+      grid.innerHTML='';
+      featured.forEach((p,i)=>{
+        const a=el('a','home-project '+(i%2===0?'home-project-a':'home-project-b'));a.href=projectURL(p);
+        const im=el('img');im.src=p.cover||'';im.alt=p.title||'';im.loading='lazy';
+        const meta=el('div');meta.append(el('b','',p.title||''),el('span','',p.year||''));
+        a.append(im,meta);grid.append(a);
       });
     }
-    setText('.hero-copy > p',field(home,'hero_intro'));
-    setText('.intro .eyebrow',field(home,'workshop_eyebrow'));
-    setText('.intro h1',field(home,'workshop_title'));
-    setText('.intro-text',field(home,'workshop_text'));
-    setText('.manifesto .eyebrow',lang==='it'?'03 / SU MISURA':'03 / MADE TO MEASURE');
-    setText('.manifesto h2',field(home,'manifesto_title'));
-    setText('.contact-strip > p',field(home,'contact_cta'));
-    const cta=document.querySelector('.contact-strip a');if(cta)cta.innerHTML=(lang==='it'?'Parliamone':'Let’s talk')+' <span>↗</span>';
-    setText('.featured .eyebrow',lang==='it'?'02 / PROGETTI SELEZIONATI':'02 / SELECTED WORK');
-    setText('.section-heading .text-link',lang==='it'?'Vedi tutti i progetti ↗':'View all projects ↗');
   }
-  if(['about','custom','contact'].includes(page)){
-    const d=pages[page];
-    if(d){
-      setText('.page-main .eyebrow',field(d,'eyebrow'));
-      setText('.page-main .page-title',field(d,'title'));
-      setText('.page-main .page-lead',field(d,'lead'));
-      setHTML('.page-main .page-copy',field(d,'body'));
-      const im=document.querySelector('.page-main .page-grid img');if(im&&d.image)im.src=d.image;
-      const email=document.querySelector('.contact-email');
-      if(email&&d.email)email.innerHTML='<a href="mailto:'+d.email+'">'+d.email+'</a>';
-      if(page==='contact'&&!d.email)setText('.contact-email',lang==='it'?'Iniziamo una conversazione.':'Let’s start a conversation.');
+
+  /* Projects index */
+  if(pageId==='projects'){
+    const grid=document.querySelector('.project-list');
+    if(grid&&projects.length){
+      grid.innerHTML='';
+      projects.forEach(p=>{
+        const a=el('a','project-card');a.href=projectURL(p);
+        const im=el('img');im.src=p.cover||'';im.alt=p.title||'';
+        const meta=el('p','project-meta');meta.append(el('span','',String(p.title||'').toUpperCase()),el('span','',(p.category||'')+' ↗'));
+        a.append(im,meta);grid.append(a);
+      });
     }
   }
-  if(page==='projects'){
-    setText('.page-main .eyebrow',lang==='it'?'01 / PROGETTI SELEZIONATI':'01 / SELECTED WORK');
-    setText('.page-main .page-lead',lang==='it'?'Una raccolta di cornici, oggetti e spazi. Ogni progetto è realizzato su misura, con attenzione all’immagine e alla materia.':'A collection of frames, objects and spaces. Each one made to measure, with care for the image and the material.');
-    const grid=document.querySelector('.page-main .page-grid');
-    if(grid&&projects.length){grid.innerHTML='';projects.forEach((d,i)=>{
-      const title=field(d,'title'),category=field(d,'category');
-      const a=document.createElement('a');a.className='project-card';a.href='project-japan.html?project='+encodeURIComponent(d.slug);
-      const im=document.createElement('img');im.src=d.cover;im.alt=title;a.append(im);
-      const meta=document.createElement('p');meta.className='project-meta';
-      const left=document.createElement('span'),right=document.createElement('span');
-      left.textContent=title.toUpperCase();right.textContent=category+' ↗';meta.append(left,right);a.append(meta);grid.append(a);
-    });}
-  }
-  if(page==='custom'){
+
+  /* Custom archive */
+  if(pageId==='custom'){
     const gallery=document.querySelector('#custom-gallery');
-    const galleryData=await get('/content/'+lang+'/custom-gallery.json');
-    const collections=galleryData?.collections||[];
-    if(gallery){
-      gallery.classList.add('custom-projects');
-      for(const [index,item] of collections.entries()){
-        const label=lang==='it'?(item.title_it||item.title):(item.title||item.title_it);
-        const section=document.createElement('section');section.className='custom-project';
-        const heading=document.createElement('div');heading.className='custom-project-heading';
-        const title=document.createElement('h2');title.textContent=label;
-        const number=document.createElement('span');number.textContent=String(index+1).padStart(2,'0');
-        heading.append(title,number);section.append(heading);
-        const heroFigure=document.createElement('figure');heroFigure.className='custom-project-hero';
-        const heroImage=document.createElement('img');heroImage.className='custom-project-hero-image';heroImage.src=item.hero||item.images?.[0]||'';heroImage.alt=label+' — custom framing';heroFigure.append(heroImage);section.append(heroFigure);
-        const details=document.createElement('div');details.className='custom-project-details';
-        (item.images||[]).filter(src=>src&&src!==item.hero).forEach(src=>{
-          const figure=document.createElement('figure');figure.className='custom-project-detail';
-          const im=document.createElement('img');im.src=src;im.alt=label+' — custom framing detail';im.loading='lazy';figure.append(im);details.append(figure);
-        });
+    const collections=Array.isArray(galleryData?.collections)?galleryData.collections:[];
+    if(gallery&&collections.length){
+      gallery.classList.add('custom-projects');gallery.innerHTML='';
+      collections.forEach((item,index)=>{
+        const label=item.title||'';
+        const section=el('section','custom-project');
+        const heading=el('div','custom-project-heading');heading.append(el('h2','',label),el('span','',String(index+1).padStart(2,'0')));section.append(heading);
+        const heroSrc=item.hero||item.images?.[0]||'';
+        const hero=el('figure','custom-project-hero');const heroImg=el('img','custom-project-hero-image');heroImg.src=heroSrc;heroImg.alt=label;hero.append(heroImg);section.append(hero);
+        const details=el('div','custom-project-details');
+        (item.images||[]).filter(src=>src&&src!==heroSrc).forEach(src=>{const f=el('figure','custom-project-detail');const im=el('img');im.src=src;im.alt=label;im.loading='lazy';f.append(im);details.append(f);});
         if(details.children.length)section.append(details);
         gallery.append(section);
-      }
+      });
     }
-    setText('.custom-main .page-main .page-title',lang==='it'?'Su misura.':'Custom frames.');
-    setText('.custom-main .page-lead',lang==='it'?'Una cornice non è mai soltanto un bordo. Cambia il modo in cui guardiamo ciò che conta.':'A frame is never just a border. It changes the way we see what matters.');
-    const ci=document.querySelector('.custom-intro');if(ci&&lang==='it')ci.innerHTML='<span>01 — MATERIA / COLORE / DETTAGLIO</span><p>Opere, spazi e modi diversi di incorniciare. Una selezione di lavori su misura, sperimentazioni e dettagli dall’archivio LIMBO.</p>';
-    const ce=document.querySelector('.custom-end');if(ce&&lang==='it')ce.innerHTML='<span>SU MISURA A VICENZA, ITALIA</span><a href="contact.html">Inizia un progetto ↗</a>';
   }
-  if(page==='project-japan'){
-    const slug=new URLSearchParams(location.search).get('project')||'japan-series',d=projects.find(x=>x.slug===slug)||projects[0];
-    if(d){
-      const title=field(d,'title'),description=field(d,'description'),gallery=d.gallery?.length?d.gallery:[d.cover];
-      document.title=title+' — LIMBO';
-      const main=document.querySelector('.page-main');
-      if(main){
-        main.classList.add('case-study');
-        main.innerHTML='';
-        const top=document.createElement('div');top.className='case-topline';
-        const eyebrow=document.createElement('p');eyebrow.className='eyebrow';eyebrow.textContent=lang==='it'?'PROGETTO / '+String(d.year||'2026'):'CASE STUDY / '+String(d.year||'2026');
-        const index=document.createElement('span');index.textContent='LIMBO — VICENZA';top.append(eyebrow,index);main.append(top);
-        const titleEl=document.createElement('h1');titleEl.className='case-title';titleEl.textContent=title;main.append(titleEl);
-        const deck=document.createElement('div');deck.className='case-deck';
-        const lead=document.createElement('p');lead.textContent=description;
-        const facts=document.createElement('div');facts.className='case-facts';
-        [[lang==='it'?'AMBITO':'SCOPE',field(d,'category')],[lang==='it'?'ANNO':'YEAR',String(d.year||'2026')],[lang==='it'?'LUOGO':'LOCATION','Vicenza, Italy']].forEach(([k,v])=>{const item=document.createElement('div');const small=document.createElement('span');small.textContent=k;const strong=document.createElement('b');strong.textContent=v;item.append(small,strong);facts.append(item);});
-        deck.append(lead,facts);main.append(deck);
-        const galleryWrap=document.createElement('div');galleryWrap.className='case-gallery';
-        gallery.forEach((src,i)=>{
-          const figure=document.createElement('figure');figure.className='case-image case-image-'+(i+1);
-          const im=document.createElement('img');im.src=src;im.alt=title+' — '+(i+1);im.loading=i>1?'lazy':'eager';figure.append(im);
-          const cap=document.createElement('figcaption');cap.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span><span>'+title.toUpperCase()+'</span>';figure.append(cap);galleryWrap.append(figure);
-        });
-        main.append(galleryWrap);
-        const end=document.createElement('div');end.className='case-end';
-        const back=document.createElement('a');back.href='projects.html';back.textContent=lang==='it'?'← Tutti i progetti':'← All projects';
-        const contact=document.createElement('a');contact.href='contact.html';contact.textContent=lang==='it'?'Hai un progetto? ↗':'Have a project? ↗';end.append(back,contact);main.append(end);
-      }
+
+  /* Contact email */
+  if(pageId==='contact'){
+    const box=document.querySelector('.contact-email');
+    if(box){
+      const email=S('page.email');
+      if(has(email)){box.textContent='';const a=el('a','',email);a.href='mailto:'+email;box.append(a);}
+      else box.textContent=S('page.email_fallback',box.textContent);
     }
-    setText('.page-main .eyebrow',lang==='it'?'PROGETTO 001 / CORNICI SU MISURA':'PROJECT 001 / CUSTOM FRAMING');
-    const back=document.querySelector('.page-copy a');if(back)back.textContent=lang==='it'?'← Torna a tutti i progetti':'← Back to all projects';
   }
-if(lang==='it'){
-    document.querySelectorAll('.site-footer small').forEach(el=>el.textContent='© LIMBO 2026');
-    const round=document.querySelector('.round-link');if(round)round.innerHTML='Scopri le<br>cornici su misura <span>↗</span>';
+
+  /* Project detail (project-japan.html?project=slug) */
+  if(pageId==='project'){
+    const slug=new URLSearchParams(location.search).get('project');
+    const p=projects.find(x=>x.slug===slug)||projects[0];
+    const main=document.querySelector('.page-main');
+    if(p&&main){
+      const L=k=>S('site.project.'+k);
+      const title=p.title||'',year=String(p.year||'');
+      setSEO(title+' — LIMBO',p.description);
+      main.classList.add('case-study');main.innerHTML='';
+      const top=el('div','case-topline');top.append(el('p','eyebrow',L('eyebrow')+(year?' / '+year:'')),el('span','',L('index')));main.append(top);
+      main.append(el('h1','case-title',title));
+      const deck=el('div','case-deck');const facts=el('div','case-facts');
+      [[L('scope'),p.category],[L('year'),year],[L('location'),p.location||S('site.footer.location')]].forEach(([k,v])=>{if(!has(v))return;const item=el('div');item.append(el('span','',k),el('b','',v));facts.append(item);});
+      deck.append(el('p','',p.description||''),facts);main.append(deck);
+      const wrap=el('div','case-gallery');
+      const images=Array.isArray(p.gallery)&&p.gallery.length?p.gallery:[p.cover].filter(Boolean);
+      images.forEach((src,i)=>{
+        const f=el('figure','case-image case-image-'+(i+1));
+        const im=el('img');im.src=src;im.alt=title+' — '+(i+1);im.loading=i>1?'lazy':'eager';
+        const cap=el('figcaption');cap.append(el('span','',String(i+1).padStart(2,'0')),el('span','',title.toUpperCase()));
+        f.append(im,cap);wrap.append(f);
+      });
+      main.append(wrap);
+      const end=el('div','case-end');
+      const back=el('a','',L('back'));back.href='projects.html';
+      const contact=el('a','',L('contact'));contact.href='contact.html';
+      end.append(back,contact);main.append(end);
+    }
   }
+
+  document.documentElement.classList.add('limbo-content-ready');
+  document.dispatchEvent(new CustomEvent('limbo:content-ready',{detail:{lang,page:pageId}}));
 })();

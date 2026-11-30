@@ -15,7 +15,8 @@
         "/limbo_web_assets/caffe-nazionale/06.webp"
       ],
       "description": "A framing project for Caffè Nazionale in Arzignano, Italy. A considered dialogue between images, frames and the character of the space.",
-      "featured": true
+      "featured": true,
+      "location": "Arzignano, Italy"
     }
   ]
 }

@@ -1,13 +1,43 @@
 {
-  "hero_intro": "We create hand-finished frames and mirrors to transform memories and spaces into something special.",
-  "workshop_image": "/uploads/immagine-chatgpt-26-nov-2026-16_25_31.jpg",
-  "workshop_title": "Frames that give things a place.",
-  "workshop_text": "A frame is never just a frame. It is a way to look closer, to give value to an image, an object, a memory. Designed and made by hand in Vicenza.",
-  "custom_image": "/uploads/japan_0001_8.png",
-  "manifesto_title": "Every frame has its story.",
-  "about_image": "/uploads/japan_0006_3.png",
-  "contact_cta": "Have something worth framing?",
-  "workshop_eyebrow": "01 / THE WORKSHOP",
+  "seo": {
+    "title": "LIMBO — Custom Frames",
+    "description": "LIMBO — custom frames and mirrors, made by hand in Vicenza, Italy."
+  },
+  "hero": {
+    "intro": "We create hand-finished frames and mirrors to transform memories and spaces into something special.",
+    "index": "VICENZA, ITALY — EST. 2024"
+  },
+  "workshop": {
+    "image": "/uploads/immagine-chatgpt-26-nov-2026-16_25_31.jpg",
+    "image_alt": "LIMBO — workshop, hand-finished frames",
+    "caption_left": "01 / THE WORKSHOP",
+    "caption_right": "MADE BY HAND IN VICENZA"
+  },
+  "custom": {
+    "label": "02 / CUSTOM FRAMES",
+    "link_text": "Explore custom ↗",
+    "image": "/uploads/japan_0001_8.png",
+    "image_alt": "LIMBO — custom framing",
+    "title": "Custom\nFrames®"
+  },
+  "featured": {
+    "label": "03 / FEATURED PROJECTS",
+    "link_text": "View all projects ↗"
+  },
+  "about": {
+    "label": "04 / ABOUT",
+    "link_text": "More about LIMBO ↗",
+    "title": "About LIMBO",
+    "image": "/uploads/japan_0006_3.png",
+    "image_alt": "LIMBO — the workshop",
+    "body": "<p>Ed works as a framer in Vicenza, specializing in custom-made frames. We work exclusively with high-quality materials, offering natural, stained or hand-painted finishes.</p><p>Contact us for a quote or to book a personalized consultation at our workshop.</p><p>You can find us in the heart of Vicenza, Italy.</p>",
+    "cta": "Discover the studio ↗"
+  },
+  "contact": {
+    "title": "Get in touch",
+    "label": "Say Hello",
+    "link_text": "Contact LIMBO ↗"
+  },
   "section_visibility": {
     "workshop": true,
     "custom": true,

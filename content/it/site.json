@@ -1,0 +1,34 @@
+{
+  "nav": {
+    "home": "Home",
+    "projects": "Progetti",
+    "about": "Studio",
+    "custom": "Su misura",
+    "contact": "Contatti"
+  },
+  "ui": {
+    "menu_open": "Apri il menu",
+    "language": "Seleziona la lingua",
+    "home_link": "LIMBO home"
+  },
+  "footer": {
+    "location": "Vicenza, Italia",
+    "tagline": "Cornici e specchi su misura",
+    "copyright": "© LIMBO 2026"
+  },
+  "social": {
+    "instagram_label": "Instagram ↗",
+    "instagram_url": "https://www.instagram.com/",
+    "behance_label": "Behance ↗",
+    "behance_url": "https://www.behance.net/"
+  },
+  "project": {
+    "eyebrow": "PROGETTO",
+    "index": "LIMBO — VICENZA",
+    "scope": "AMBITO",
+    "year": "ANNO",
+    "location": "LUOGO",
+    "back": "← Tutti i progetti",
+    "contact": "Hai un progetto? ↗"
+  }
+}

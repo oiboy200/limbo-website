@@ -1,1 +1,12 @@
-{"eyebrow":"04 / CONTATTI","title":"Parliamone.","lead":"Hai un’opera, un’idea o uno spazio in mente? Raccontaci cosa stai immaginando. Saremo felici di ascoltarti.","body":"<p>Limbo Cornici<br>Vicenza, Italia</p><p>Per cornici su misura, specchi, collaborazioni e richieste professionali.</p>","email":"","instagram":""}
+{
+  "seo": {
+    "title": "Contatti — LIMBO",
+    "description": "Contatta LIMBO per cornici su misura, specchi e collaborazioni."
+  },
+  "eyebrow": "04 / CONTATTI",
+  "title": "Parliamone.",
+  "lead": "Hai un’opera, un’idea o uno spazio in mente? Raccontaci cosa stai immaginando. Saremo felici di ascoltarti.",
+  "email": "",
+  "email_fallback": "Iniziamo una conversazione.",
+  "body": "<p>Limbo Cornici<br>Vicenza, Italia</p><p>Per cornici su misura, specchi, collaborazioni e richieste professionali.</p>"
+}

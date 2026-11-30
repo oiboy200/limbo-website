@@ -1,3 +1,8 @@
+# LIMBO — Sveltia CMS configuration
+# Each field maps 1:1 to a data-c* attribute in the HTML (see site.js → CONTENT LAYER).
+# i18n: true       → translated (IT and EN edited separately)
+# i18n: duplicate  → same value in both languages, edited only in Italian (images, links, switches)
+
 i18n:
   structure: multiple_folders
   locales: [it, en]
@@ -10,50 +15,120 @@ backend:
   base_url: https://limbo-cms-auth.giovanniongaro86.workers.dev
   auth_endpoint: auth
   auth_methods: [oauth]
+
 media_folder: "uploads"
 public_folder: "/uploads"
 site_url: "https://limbo-website.pages.dev"
 display_url: "https://limbo-website.pages.dev"
-logo_url: "/assets/limbo-wordmark.png"
+logo:
+  src: "/assets/limbo-wordmark.png"
 
 collections:
   - name: content
     label: PAGINE DEL SITO
     i18n: true
     files:
+      # ------------------------------------------------------------ HOMEPAGE
       - name: home
         label: "01 — Homepage"
         file: content/{{locale}}/pages/home.json
         i18n: true
         format: json
         fields:
-          - { label: Testo principale (hero), name: hero_intro, widget: text, i18n: true }
-          - { label: Immagine 01 — Workshop, name: workshop_image, widget: image, i18n: sync }
-          - { label: Titolo Workshop, name: workshop_title, widget: string, i18n: true }
-          - { label: Testo Workshop, name: workshop_text, widget: text, i18n: true }
-          - { label: Immagine 02 — Su misura, name: custom_image, widget: image, i18n: sync }
-          - { label: Titolo Manifesto, name: manifesto_title, widget: string, i18n: true }
-          - { label: Immagine 04 — About, name: about_image, widget: image, i18n: sync }
-          - { label: Testo pulsante Contatti, name: contact_cta, widget: string, i18n: true }
-          - { label: Etichetta Workshop, name: workshop_eyebrow, widget: string, i18n: true, required: false }
+          - label: Hero
+            name: hero
+            widget: object
+            i18n: true
+            fields:
+              - { label: Testo principale, name: intro, widget: text, i18n: true }
+              - { label: Riga sotto il testo (es. VICENZA — EST. 2024), name: index, widget: string, i18n: true }
+          - label: 01 — Laboratorio (immagine grande)
+            name: workshop
+            widget: object
+            i18n: true
+            fields:
+              - { label: Immagine, name: image, widget: image, i18n: duplicate }
+              - { label: Descrizione immagine (accessibilità), name: image_alt, widget: string, i18n: true }
+              - { label: Didascalia sinistra, name: caption_left, widget: string, i18n: true }
+              - { label: Didascalia destra, name: caption_right, widget: string, i18n: true }
+          - label: 02 — Custom Frames
+            name: custom
+            widget: object
+            i18n: true
+            fields:
+              - { label: Etichetta sezione, name: label, widget: string, i18n: true }
+              - { label: Testo link, name: link_text, widget: string, i18n: true }
+              - { label: Immagine, name: image, widget: image, i18n: duplicate }
+              - { label: Descrizione immagine (accessibilità), name: image_alt, widget: string, i18n: true }
+              - { label: "Titolo grande (a capo = nuova riga, ® diventa esponente)", name: title, widget: text, i18n: true }
+          - label: 03 — Progetti in evidenza
+            name: featured
+            widget: object
+            i18n: true
+            hint: I progetti mostrati si scelgono in "Progetti" con l'opzione "Mostra in homepage".
+            fields:
+              - { label: Etichetta sezione, name: label, widget: string, i18n: true }
+              - { label: Testo link, name: link_text, widget: string, i18n: true }
+          - label: 04 — About
+            name: about
+            widget: object
+            i18n: true
+            fields:
+              - { label: Etichetta sezione, name: label, widget: string, i18n: true }
+              - { label: Testo link in alto, name: link_text, widget: string, i18n: true }
+              - { label: Titolo, name: title, widget: text, i18n: true }
+              - { label: Immagine, name: image, widget: image, i18n: duplicate }
+              - { label: Descrizione immagine (accessibilità), name: image_alt, widget: string, i18n: true }
+              - { label: Testo, name: body, widget: richtext, format: html, i18n: true }
+              - { label: Testo link finale, name: cta, widget: string, i18n: true }
+          - label: 05 — Contatti
+            name: contact
+            widget: object
+            i18n: true
+            fields:
+              - { label: Titolo, name: title, widget: text, i18n: true }
+              - { label: Etichetta, name: label, widget: string, i18n: true }
+              - { label: Testo link, name: link_text, widget: string, i18n: true }
           - label: Visibilità sezioni
             name: section_visibility
             widget: object
             i18n: duplicate
             fields:
-              - { label: Workshop, name: workshop, widget: boolean }
-              - { label: Su misura, name: custom, widget: boolean }
-              - { label: Progetti in evidenza, name: featured, widget: boolean }
-              - { label: About, name: about, widget: boolean }
-              - { label: Contatti, name: contact, widget: boolean }
-          - label: Ordine sezioni
+              - { label: Laboratorio, name: workshop, widget: boolean, i18n: duplicate }
+              - { label: Custom Frames, name: custom, widget: boolean, i18n: duplicate }
+              - { label: Progetti in evidenza, name: featured, widget: boolean, i18n: duplicate }
+              - { label: About, name: about, widget: boolean, i18n: duplicate }
+              - { label: Contatti, name: contact, widget: boolean, i18n: duplicate }
+          - label: Ordine sezioni (trascina per riordinare)
             name: section_order
             widget: list
             i18n: duplicate
             field: { label: Sezione, name: section, widget: select, options: ["workshop", "custom", "featured", "about", "contact"] }
+          - &seo
+            label: SEO (titolo scheda e descrizione Google)
+            name: seo
+            widget: object
+            i18n: true
+            collapsed: true
+            fields:
+              - { label: Titolo, name: title, widget: string, i18n: true }
+              - { label: Descrizione, name: description, widget: text, i18n: true }
 
+      # ------------------------------------------------------------ PROJECTS PAGE
+      - name: projects_page
+        label: "02 — Pagina Progetti"
+        file: content/{{locale}}/pages/projects.json
+        i18n: true
+        format: json
+        fields:
+          - { label: Etichetta, name: eyebrow, widget: string, i18n: true }
+          - { label: "Titolo (a capo = nuova riga, ® diventa esponente)", name: title, widget: text, i18n: true }
+          - { label: Introduzione, name: lead, widget: text, i18n: true }
+          - *seo
+
+      # ------------------------------------------------------------ PROJECTS
       - name: projects
-        label: "02 — Projects / Progetti"
+        label: "02b — Progetti"
         file: content/{{locale}}/projects.json
         i18n: true
         format: json
@@ -61,77 +136,146 @@ collections:
           - label: Progetti
             name: projects
             widget: list
-            i18n: sync
+            i18n: true
             summary: "{{fields.title}}"
             fields:
               - { label: Titolo, name: title, widget: string, i18n: true }
+              - { label: Slug URL (non modificare dopo la pubblicazione), name: slug, widget: string, i18n: duplicate, pattern: ["^[a-z0-9-]+$", "Solo lettere minuscole, numeri e trattini"] }
               - { label: Categoria, name: category, widget: string, i18n: true }
-              - { label: Descrizione, name: description, widget: markdown, i18n: true }
-              - { label: Copertina, name: cover, widget: image, i18n: sync }
-              - { label: Immagini progetto, name: gallery, widget: list, i18n: sync, field: { label: Immagine, name: image, widget: image, i18n: sync } }
-              - { label: Slug URL (non modificare), name: slug, widget: string, i18n: duplicate }
               - { label: Anno, name: year, widget: string, i18n: duplicate, required: false }
-              - { label: Mostra in homepage, name: featured, widget: boolean, i18n: duplicate }
+              - { label: Luogo, name: location, widget: string, i18n: true, required: false }
+              - { label: Descrizione, name: description, widget: text, i18n: true }
+              - { label: Copertina, name: cover, widget: image, i18n: duplicate }
+              - { label: Galleria, name: gallery, widget: image, multiple: true, i18n: duplicate, required: false }
+              - { label: Mostra in homepage, name: featured, widget: boolean, i18n: duplicate, default: false }
 
+      # ------------------------------------------------------------ ABOUT
       - name: about
         label: "03 — About / Studio"
         file: content/{{locale}}/pages/about.json
         i18n: true
         format: json
         fields:
-          - { label: Titolo piccolo, name: eyebrow, widget: string, i18n: true }
-          - { label: Titolo pagina, name: title, widget: string, i18n: true }
+          - { label: Etichetta, name: eyebrow, widget: string, i18n: true }
+          - { label: "Titolo (a capo = nuova riga)", name: title, widget: text, i18n: true }
           - { label: Introduzione, name: lead, widget: text, i18n: true }
-          - { label: Immagine pagina, name: image, widget: image, i18n: sync }
-          - { label: Testo pagina, name: body, widget: markdown, i18n: true }
+          - { label: Immagine, name: image, widget: image, i18n: duplicate }
+          - { label: Descrizione immagine (accessibilità), name: image_alt, widget: string, i18n: true }
+          - { label: Testo, name: body, widget: richtext, format: html, i18n: true }
+          - *seo
 
+      # ------------------------------------------------------------ CUSTOM
       - name: custom
         label: "04 — Custom / Su misura"
         file: content/{{locale}}/pages/custom.json
         i18n: true
         format: json
         fields:
-          - { label: Titolo piccolo, name: eyebrow, widget: string, i18n: true }
-          - { label: Titolo pagina, name: title, widget: string, i18n: true }
+          - { label: Etichetta, name: eyebrow, widget: string, i18n: true }
+          - { label: "Titolo (a capo = nuova riga)", name: title, widget: text, i18n: true }
           - { label: Introduzione, name: lead, widget: text, i18n: true }
-          - { label: Immagine pagina, name: image, widget: image, i18n: sync }
-          - { label: Testo pagina, name: body, widget: markdown, i18n: true }
+          - { label: Etichetta blocco introduttivo, name: intro_label, widget: string, i18n: true }
+          - { label: Testo blocco introduttivo, name: intro_text, widget: text, i18n: true }
+          - { label: Etichetta finale, name: end_label, widget: string, i18n: true }
+          - { label: Testo link finale, name: end_link_text, widget: string, i18n: true }
+          - *seo
 
       - name: custom_gallery
-        label: "04b — Archivio immagini della pagina Custom"
+        label: "04b — Archivio immagini Custom"
         file: content/{{locale}}/custom-gallery.json
         i18n: true
         format: json
         fields:
-          - label: Categorie / Sezioni dell'archivio
+          - label: Collezioni
             name: collections
             widget: list
-            i18n: sync
+            i18n: true
             summary: "{{fields.title}}"
             fields:
-              - { label: Nome categoria, name: title, widget: string, i18n: true }
-              - { label: Immagine principale, name: hero, widget: image, i18n: sync }
-              - { label: Altre immagini, name: images, widget: list, i18n: sync, field: { label: Immagine, name: image, widget: image, i18n: sync } }
+              - { label: Nome collezione, name: title, widget: string, i18n: true }
+              - { label: Immagine principale, name: hero, widget: image, i18n: duplicate }
+              - { label: Altre immagini, name: images, widget: image, multiple: true, i18n: duplicate, required: false }
 
+      # ------------------------------------------------------------ CONTACT
       - name: contact
-        label: "05 — Contact / Contatti"
+        label: "05 — Contatti"
         file: content/{{locale}}/pages/contact.json
         i18n: true
         format: json
         fields:
-          - { label: Titolo piccolo, name: eyebrow, widget: string, i18n: true }
-          - { label: Titolo pagina, name: title, widget: string, i18n: true }
+          - { label: Etichetta, name: eyebrow, widget: string, i18n: true }
+          - { label: "Titolo (a capo = nuova riga)", name: title, widget: text, i18n: true }
           - { label: Introduzione, name: lead, widget: text, i18n: true }
-          - { label: Email, name: email, widget: string, i18n: sync, required: false }
-          - { label: Instagram, name: instagram, widget: string, i18n: sync, required: false }
-          - { label: Testo pagina, name: body, widget: markdown, i18n: true }
+          - { label: Email, name: email, widget: string, i18n: duplicate, required: false }
+          - { label: Frase mostrata se l'email è vuota, name: email_fallback, widget: string, i18n: true }
+          - { label: Testo, name: body, widget: richtext, format: html, i18n: true }
+          - *seo
 
+  # ============================================================== GLOBAL
   - name: settings
-    label: "IMPOSTAZIONI GENERALI"
+    label: IMPOSTAZIONI GENERALI
+    i18n: true
     files:
+      - name: site
+        label: Menu, footer, social ed etichette
+        file: content/{{locale}}/site.json
+        i18n: true
+        format: json
+        fields:
+          - label: Menu
+            name: nav
+            widget: object
+            i18n: true
+            fields:
+              - { label: Home, name: home, widget: string, i18n: true }
+              - { label: Progetti, name: projects, widget: string, i18n: true }
+              - { label: About, name: about, widget: string, i18n: true }
+              - { label: Custom, name: custom, widget: string, i18n: true }
+              - { label: Contatti, name: contact, widget: string, i18n: true }
+          - label: Footer
+            name: footer
+            widget: object
+            i18n: true
+            fields:
+              - { label: Luogo, name: location, widget: string, i18n: true }
+              - { label: Descrizione, name: tagline, widget: string, i18n: true }
+              - { label: Copyright, name: copyright, widget: string, i18n: true }
+          - label: Social
+            name: social
+            widget: object
+            i18n: true
+            fields:
+              - { label: Testo Instagram, name: instagram_label, widget: string, i18n: true }
+              - { label: Link Instagram, name: instagram_url, widget: string, i18n: duplicate }
+              - { label: Testo Behance, name: behance_label, widget: string, i18n: true }
+              - { label: Link Behance, name: behance_url, widget: string, i18n: duplicate }
+          - label: Etichette pagina progetto
+            name: project
+            widget: object
+            i18n: true
+            collapsed: true
+            fields:
+              - { label: Etichetta in alto, name: eyebrow, widget: string, i18n: true }
+              - { label: Testo a destra in alto, name: index, widget: string, i18n: true }
+              - { label: Etichetta ambito, name: scope, widget: string, i18n: true }
+              - { label: Etichetta anno, name: year, widget: string, i18n: true }
+              - { label: Etichetta luogo, name: location, widget: string, i18n: true }
+              - { label: Link "tutti i progetti", name: back, widget: string, i18n: true }
+              - { label: Link contatti, name: contact, widget: string, i18n: true }
+          - label: Accessibilità
+            name: ui
+            widget: object
+            i18n: true
+            collapsed: true
+            fields:
+              - { label: Pulsante menu, name: menu_open, widget: string, i18n: true }
+              - { label: Selettore lingua, name: language, widget: string, i18n: true }
+              - { label: Link logo, name: home_link, widget: string, i18n: true }
+
       - name: media
         label: Logo
         file: content/shared-media.json
         format: json
+        i18n: false
         fields:
           - { label: Logo LIMBO, name: logo, widget: image }

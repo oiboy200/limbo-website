@@ -1,123 +1,91 @@
+/* LIMBO — Sveltia CMS preview templates (simplified layout of the real pages).
+   data-key-path lets the CMS highlight the field being edited. */
 (() => {
-  const React = window.CMS && window.CMS.React;
+  const CMS = window.CMS;
+  const React = CMS && CMS.React;
   if (!React) return;
   const h = React.createElement;
-  const { useEffect, useState } = React;
 
-  const getData = (entry) => {
+  const toJS = (entry) => {
     const value = entry && entry.getIn ? entry.getIn(['data']) : null;
     return value && value.toJS ? value.toJS() : {};
   };
-  const img = (src, alt, className) => src
-    ? h('img', { src, alt: alt || '', className: className || '', loading: 'lazy' })
-    : h('div', { className: 'limbo-preview-placeholder' }, 'Immagine non impostata');
+  const url = (getAsset, path) => {
+    if (!path) return '';
+    const asset = getAsset && getAsset(path);
+    return (asset && asset.url) || (asset && asset.toString && asset.toString()) || path;
+  };
+  const img = (src, alt, key) => src
+    ? h('img', { src, alt: alt || '', loading: 'lazy', 'data-key-path': key })
+    : h('div', { className: 'limbo-preview-placeholder', 'data-key-path': key }, 'Immagine non impostata');
+  const lines = (text, key, tag = 'h2', className) => h(tag, { className, 'data-key-path': key },
+    String(text || '').split('\n').flatMap((line, i) => i ? [h('br', { key: i }), line] : [line]));
+  const rich = (html, key) => h('div', { className: 'lp-body', 'data-key-path': key, dangerouslySetInnerHTML: { __html: html || '' } });
+  const top = (label) => h('div', { className: 'lp-top' }, h('span', null, 'LIMBO / STUDIO'), h('span', null, label));
+  const label = (text, key) => h('p', { className: 'lp-kicker', 'data-key-path': key }, text || '');
 
   function HomePreview({ entry, getAsset }) {
-    const data = getData(entry);
-    const media = data;
-    const assetUrl = (path) => {
-      if (!path) return '';
-      const asset = getAsset && getAsset(path);
-      return asset && asset.url ? asset.url : path;
+    const d = toJS(entry);
+    const hero = d.hero || {}, w = d.workshop || {}, c = d.custom || {}, f = d.featured || {}, a = d.about || {}, k = d.contact || {};
+    const vis = d.section_visibility || {};
+    const order = Array.isArray(d.section_order) ? d.section_order : ['workshop', 'custom', 'featured', 'about', 'contact'];
+    const sections = {
+      workshop: h('section', { key: 'workshop', className: 'lp-split' },
+        h('div', null, label(w.caption_left, 'workshop.caption_left'), label(w.caption_right, 'workshop.caption_right')),
+        img(url(getAsset, w.image), w.image_alt, 'workshop.image')),
+      custom: h('section', { key: 'custom', className: 'lp-split lp-reverse' },
+        img(url(getAsset, c.image), c.image_alt, 'custom.image'),
+        h('div', null, label(c.label, 'custom.label'), lines(c.title, 'custom.title'), label(c.link_text, 'custom.link_text'))),
+      featured: h('section', { key: 'featured', className: 'lp-manifesto' },
+        label(f.label, 'featured.label'), h('h2', null, 'Progetti con “Mostra in homepage”'), label(f.link_text, 'featured.link_text')),
+      about: h('section', { key: 'about', className: 'lp-split' },
+        h('div', null, label(a.label, 'about.label'), lines(a.title, 'about.title'), rich(a.body, 'about.body'), label(a.cta, 'about.cta')),
+        img(url(getAsset, a.image), a.image_alt, 'about.image')),
+      contact: h('section', { key: 'contact', className: 'lp-contact' },
+        lines(k.title, 'contact.title'), h('span', { 'data-key-path': 'contact.label' }, k.label || ''))
     };
-    const workshop = assetUrl(media.workshop_image);
-    const custom = assetUrl(media.custom_image);
-    const about = assetUrl(media.about_image);
-    return h('main', { className: 'limbo-live-preview' },
-      h('div', { className: 'lp-top' }, h('span', null, 'LIMBO / STUDIO'), h('span', null, 'HOMEPAGE')),
+    return h('main', { className: 'limbo-live-preview' }, top('HOMEPAGE'),
       h('section', { className: 'lp-hero' },
-        h('p', { className: 'lp-kicker' }, 'VICENZA — ITALIA'),
-        h('h1', { 'data-key-path': 'hero_intro', tabIndex: 0 }, data.hero_intro || 'Intro homepage')
-      ),
-      h('section', { className: 'lp-split' },
-        h('div', null, h('p', { className: 'lp-kicker' }, data.workshop_eyebrow || '01 / WORKSHOP'),
-          h('h2', { 'data-key-path': 'workshop_title', tabIndex: 0 }, data.workshop_title || ''),
-          h('p', { 'data-key-path': 'workshop_text', tabIndex: 0 }, data.workshop_text || '')),
-        h('div', { 'data-key-path': 'workshop_image' }, img(workshop, 'Workshop'))
-      ),
-      h('section', { className: 'lp-split lp-reverse' },
-        h('div', { 'data-key-path': 'custom_image' }, img(custom, 'Su misura')),
-        h('div', null, h('p', { className: 'lp-kicker' }, '02 / SU MISURA'),
-          h('h2', null, 'Cornici e specchi su misura'))
-      ),
-      h('section', { className: 'lp-manifesto' },
-        h('p', { className: 'lp-kicker' }, '03 / MANIFESTO'),
-        h('h2', { 'data-key-path': 'manifesto_title', tabIndex: 0 }, data.manifesto_title || '')
-      ),
-      h('section', { className: 'lp-split' },
-        h('div', null, h('p', { className: 'lp-kicker' }, '04 / STUDIO'),
-          h('h2', null, 'Uno sguardo attento alle immagini')),
-        h('div', { 'data-key-path': 'about_image' }, img(about, 'About'))
-      ),
-      h('section', { className: 'lp-contact' },
-        h('h2', { 'data-key-path': 'contact_cta', tabIndex: 0 }, data.contact_cta || 'Contatti'),
-        h('span', null, 'LIMBO CORNICI — VICENZA')
-      )
-    );
+        h('h1', { 'data-key-path': 'hero.intro' }, hero.intro || ''),
+        label(hero.index, 'hero.index')),
+      order.filter((key) => vis[key] !== false && sections[key]).map((key) => sections[key]));
   }
 
   function PagePreview({ entry, getAsset }) {
-    const data = getData(entry);
-    const imageAsset = data.image && getAsset ? getAsset(data.image) : null;
-    const imageSrc = imageAsset?.url || data.image;
-    return h('main', { className: 'limbo-live-preview' },
-      h('div', { className: 'lp-top' }, h('span', null, 'LIMBO / STUDIO'), h('span', null, data.eyebrow || 'PAGINA')),
+    const d = toJS(entry);
+    return h('main', { className: 'limbo-live-preview' }, top(d.eyebrow || 'PAGINA'),
       h('section', { className: 'lp-page-hero' },
-        h('p', { className: 'lp-kicker', 'data-key-path': 'eyebrow' }, data.eyebrow || ''),
-        h('h1', { 'data-key-path': 'title', tabIndex: 0 }, data.title || ''),
-        h('p', { className: 'lp-lead', 'data-key-path': 'lead', tabIndex: 0 }, data.lead || '')
-      ),
-      imageSrc ? h('div', { className: 'lp-page-image' }, h('div', { 'data-key-path': 'image' }, img(imageSrc, data.title))) : null,
-      h('article', { className: 'lp-body', 'data-key-path': 'body', tabIndex: 0 },
-        h('div', { dangerouslySetInnerHTML: { __html: data.body || '' } })
-      )
-    );
+        label(d.eyebrow, 'eyebrow'), lines(d.title, 'title', 'h1'),
+        h('p', { className: 'lp-lead', 'data-key-path': 'lead' }, d.lead || '')),
+      d.image !== undefined ? h('div', { className: 'lp-page-image' }, img(url(getAsset, d.image), d.image_alt, 'image')) : null,
+      d.intro_text !== undefined ? h('section', { className: 'lp-split' }, label(d.intro_label, 'intro_label'), h('p', { 'data-key-path': 'intro_text' }, d.intro_text)) : null,
+      d.email !== undefined ? h('p', { className: 'lp-lead', 'data-key-path': 'email' }, d.email || d.email_fallback || '') : null,
+      d.body !== undefined ? rich(d.body, 'body') : null,
+      d.end_label !== undefined ? h('section', { className: 'lp-contact' }, h('span', { 'data-key-path': 'end_label' }, d.end_label), h('span', { 'data-key-path': 'end_link_text' }, d.end_link_text)) : null);
   }
 
   function ProjectsPreview({ entry, getAsset }) {
-    const data = getData(entry);
-    const projects = Array.isArray(data.projects) ? data.projects : [];
-    return h('main', { className: 'limbo-live-preview' },
-      h('div', { className: 'lp-top' }, h('span', null, 'LIMBO / STUDIO'), h('span', null, 'PROGETTI')),
-      h('h1', null, 'Progetti'),
-      h('div', { className: 'lp-grid' }, projects.map((p, i) => {
-        const asset = p.cover && getAsset ? getAsset(p.cover) : null;
-        return h('article', { className: 'lp-project', key: p.slug || i },
-          img(asset?.url || p.cover, p.title),
-          h('h2', { 'data-key-path': 'projects.' + i + '.title', tabIndex: 0 }, p.title || ''),
-          h('p', { 'data-key-path': 'projects.' + i + '.category', tabIndex: 0 }, p.category || ''),
-          h('div', { 'data-key-path': 'projects.' + i + '.description', tabIndex: 0 }, p.description || '')
-        );
-      }))
-    );
+    const projects = toJS(entry).projects || [];
+    return h('main', { className: 'limbo-live-preview' }, top('PROGETTI'),
+      h('div', { className: 'lp-grid' }, projects.map((p, i) => h('article', { className: 'lp-project', key: p.slug || i },
+        img(url(getAsset, p.cover), p.title, 'projects.' + i + '.cover'),
+        h('h2', { 'data-key-path': 'projects.' + i + '.title' }, p.title || ''),
+        h('p', { 'data-key-path': 'projects.' + i + '.category' }, [p.category, p.year, p.featured ? '★ homepage' : ''].filter(Boolean).join(' — ')),
+        h('div', { 'data-key-path': 'projects.' + i + '.description' }, p.description || '')))));
   }
 
   function GalleryPreview({ entry, getAsset }) {
-    const data = getData(entry);
-    const collections = Array.isArray(data.collections) ? data.collections : [];
-    return h('main', { className: 'limbo-live-preview' },
-      h('div', { className: 'lp-top' }, h('span', null, 'LIMBO / STUDIO'), h('span', null, 'ARCHIVIO SU MISURA')),
-      h('h1', null, 'Archivio Su misura'),
-      collections.map((item, i) => {
-        const heroAsset = item.hero && getAsset ? getAsset(item.hero) : null;
-        const images = Array.isArray(item.images) ? item.images : [];
-        return h('section', { className: 'lp-gallery-section', key: item.title || i },
-          h('h2', { 'data-key-path': 'collections.' + i + '.title', tabIndex: 0 }, item.title || ''),
-          img(heroAsset?.url || item.hero, item.title, 'lp-gallery-hero'),
-          h('div', { className: 'lp-grid' }, images.map((path, j) => {
-            const asset = getAsset ? getAsset(path) : null;
-            return h('div', { key: j }, img(asset?.url || path, item.title));
-          }))
-        );
-      })
-    );
+    const collections = toJS(entry).collections || [];
+    return h('main', { className: 'limbo-live-preview' }, top('ARCHIVIO SU MISURA'),
+      collections.map((item, i) => h('section', { className: 'lp-gallery-section', key: i },
+        h('h2', { 'data-key-path': 'collections.' + i + '.title' }, item.title || ''),
+        h('div', { className: 'lp-gallery-hero' }, img(url(getAsset, item.hero), item.title, 'collections.' + i + '.hero')),
+        h('div', { className: 'lp-grid' }, (item.images || []).map((path, j) => h('div', { key: j }, img(url(getAsset, path), item.title, 'collections.' + i + '.images')))))));
   }
 
   CMS.registerPreviewStyle('/admin/preview.css');
   CMS.registerPreviewTemplate('home', HomePreview);
-  CMS.registerPreviewTemplate('about', PagePreview);
-  CMS.registerPreviewTemplate('custom', PagePreview);
-  CMS.registerPreviewTemplate('contact', PagePreview);
+  ['projects_page', 'about', 'custom', 'contact'].forEach((name) => CMS.registerPreviewTemplate(name, PagePreview));
   CMS.registerPreviewTemplate('projects', ProjectsPreview);
   CMS.registerPreviewTemplate('custom_gallery', GalleryPreview);
 })();

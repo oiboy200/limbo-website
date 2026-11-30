@@ -1,0 +1,34 @@
+{
+  "nav": {
+    "home": "Home",
+    "projects": "Projects",
+    "about": "About",
+    "custom": "Custom",
+    "contact": "Contact"
+  },
+  "ui": {
+    "menu_open": "Open menu",
+    "language": "Select language",
+    "home_link": "LIMBO home"
+  },
+  "footer": {
+    "location": "Vicenza, Italy",
+    "tagline": "Custom frames & mirrors",
+    "copyright": "© LIMBO 2026"
+  },
+  "social": {
+    "instagram_label": "Instagram ↗",
+    "instagram_url": "https://www.instagram.com/",
+    "behance_label": "Behance ↗",
+    "behance_url": "https://www.behance.net/"
+  },
+  "project": {
+    "eyebrow": "CASE STUDY",
+    "index": "LIMBO — VICENZA",
+    "scope": "SCOPE",
+    "year": "YEAR",
+    "location": "LOCATION",
+    "back": "← All projects",
+    "contact": "Have a project? ↗"
+  }
+}
