@@ -38,9 +38,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   let start=null,end=null,travel=0;
   const measure=()=>{
     const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
-    start={left:a.left,top:a.top,width:a.width};
+    /* Positions at scroll 0, even when measured mid-scroll (mobile toolbars fire resize while scrolling) */
+    start={left:a.left,top:a.top+window.scrollY,width:a.width};
     end={left:b.left,top:b.top,width:b.width};
-    travel=Math.max(300,window.innerHeight*.58);
+    /* The text above the wordmark scrolls 1:1; with the smoothstep curve the logo would catch up
+       with it unless the travel is at least ~1.125x the vertical distance, so it never overlaps the copy */
+    travel=Math.max(300,window.innerHeight*.58,(start.top-end.top)*1.15);
     render();
   };
   const render=()=>{
