@@ -596,3 +596,7 @@ html.menu-open .logo-flight{z-index:40}
 .home-custom h2{margin-bottom:clamp(18px,2.6vw,40px)}
 .home-custom .custom-feature-image{margin-bottom:0}
 .home-custom .home-section-label{border-top:0}
+
+/* Same logic for Featured projects and About: content first, label bar underneath */
+.home-featured{padding-top:clamp(48px,7vw,110px)}
+.home-featured .home-section-label,.home-about .home-section-label{border-top:0;margin-top:clamp(18px,2.6vw,40px)}
