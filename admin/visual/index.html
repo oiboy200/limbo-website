@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#f4f1eb">
 <title>LIMBO — Editor visuale</title>
-<link rel="stylesheet" href="/admin/visual/editor.css?v=2">
+<link rel="stylesheet" href="/admin/visual/editor.css?v=3">
 </head>
 <body>
 <header class="topbar">
@@ -34,6 +34,10 @@
       <h2>Elemento selezionato</h2>
       <div id="selection" class="muted">Clicca un testo o una foto nella pagina per modificarli.</div>
     </section>
+    <section id="structure-box" hidden>
+      <h2 id="structure-title">Struttura della pagina</h2>
+      <div id="structure"></div>
+    </section>
     <section id="seo-box" hidden>
       <h2>SEO della pagina <small id="seo-lang"></small></h2>
       <label>Titolo nella scheda del browser<input id="seo-title" type="text" autocomplete="off"></label>
@@ -48,6 +52,7 @@
       <ul>
         <li>Clicca un testo e scrivi. <kbd>Esc</kbd> per chiudere.</li>
         <li>Clicca una foto per cambiarla o caricarne una nuova.</li>
+        <li>Ordine dei blocchi, progetti e gallerie: pannello <b>Struttura</b>.</li>
         <li>Titoli grandi: <kbd>Invio</kbd> va a capo.</li>
         <li>Testi lunghi: barra con grassetto, corsivo e link.</li>
         <li>Le modifiche restano in bozza finché non premi <b>Pubblica</b>.</li>
@@ -68,6 +73,6 @@
 
 <dialog id="dialog"><form method="dialog"><h2 id="dialog-title"></h2><div id="dialog-body"></div><menu id="dialog-actions"></menu></form></dialog>
 
-<script src="/admin/visual/editor.js?v=3"></script>
+<script src="/admin/visual/editor.js?v=4"></script>
 </body>
 </html>

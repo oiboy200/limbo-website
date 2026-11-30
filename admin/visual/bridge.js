@@ -223,6 +223,11 @@
     if (e.origin !== ORIGIN || e.source !== window.parent || !e.data || e.data.limbo !== 'command') return;
     const d = e.data;
     if (d.command === 'deselect') { deactivate(); clearImage(); }
+    /* After a structural change the page reloads: go back to where the user was */
+    if (d.command === 'scroll' && typeof d.y === 'number') {
+      const go = () => { window.scrollTo(0, d.y); window.__limboLenis?.scrollTo?.(d.y, { immediate: true }); };
+      go(); setTimeout(go, 120); setTimeout(go, 500);
+    }
     /* Show an image chosen in the editor (uploads not yet published come as blob: URLs) */
     if (d.command === 'set-src' && typeof d.key === 'string' && typeof d.url === 'string') {
       document.querySelectorAll(IMG_SELECTOR).forEach((img) => {

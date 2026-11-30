@@ -12,14 +12,14 @@
   const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const API = 'https://api.github.com';
 
-  const PAGES = [
+  const BASE_PAGES = [
     { id: 'home', label: 'Homepage', url: '/index.html' },
     { id: 'projects', label: 'Progetti', url: '/projects.html' },
-    { id: 'project', label: 'Scheda progetto', url: '/project-japan.html?project=caffe-nazionale' },
     { id: 'about', label: 'Studio / About', url: '/about.html' },
     { id: 'custom', label: 'Su misura', url: '/custom.html' },
     { id: 'contact', label: 'Contatti', url: '/contact.html' },
   ];
+  let PAGES = BASE_PAGES.slice();
   const FILE_LABELS = {
     'site.json': 'Menu, footer ed etichette',
     'pages/home.json': 'Homepage',
@@ -176,6 +176,24 @@
     renderChanges();
   }
 
+  function applyData(path, data) {
+    const base = state.files.get(path);
+    if (!base) return;
+    if (serialize(data) === serialize(base.data)) state.drafts.delete(path); else state.drafts.set(path, data);
+    saveDrafts();
+    renderChanges();
+  }
+  /* Structural changes (order, lists, images, switches) are the same in both languages */
+  async function mutateBoth(rel, fn) {
+    for (const l of ['it', 'en']) {
+      const path = 'content/' + l + '/' + rel;
+      if (!await loadFile(path)) continue;
+      const data = clone(current(path));
+      fn(data, l);
+      applyData(path, data);
+    }
+  }
+
   /* Rich text: keep only paragraphs, line breaks, bold, italic, lists and safe links */
   function sanitizeHTML(html) {
     const doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
@@ -306,23 +324,6 @@
     renderSelection();
   }
 
-  async function chooseFromLibrary(sel) {
-    status('Carico la libreria immagini…');
-    let list = [];
-    try { list = await loadLibrary(); status(''); }
-    catch (err) { status('Libreria non disponibile', 'err'); await dialog('Libreria non disponibile', '<p>Non riesco a leggere l’elenco delle immagini da GitHub. Riprova tra poco.</p>'); return; }
-    const fresh = [...state.uploads.keys()].filter((p) => !list.includes(p));
-    const all = [...fresh, ...list.filter((p) => p.startsWith('/uploads/')), ...list.filter((p) => !p.startsWith('/uploads/'))];
-    const groups = {};
-    all.forEach((p) => { const g = fresh.includes(p) ? 'Caricate ora' : p.startsWith('/uploads/') ? 'Caricate dal CMS' : 'Progetti · ' + p.split('/')[2]; (groups[g] = groups[g] || []).push(p); });
-    const body = Object.entries(groups).map(([g, items]) => '<h3 class="lib-h">' + esc(g) + '</h3><div class="lib-grid">' + items.map((p) =>
-      '<button class="lib-item" value="pick:' + esc(p) + '" title="' + esc(p) + '"><img loading="lazy" src="' + esc(displayURL(p)) + '" alt=""><span>' + esc(p.split('/').pop()) + '</span></button>').join('') + '</div>').join('');
-    $('#dialog').classList.add('wide');
-    const choice = await dialog('Scegli un’immagine', body, [['cancel', 'Annulla']]);
-    $('#dialog').classList.remove('wide');
-    if (choice && choice.startsWith('pick:')) await setImage(sel, choice.slice(5));
-  }
-
   async function uploadFor(sel, file) {
     status('Preparo l’immagine…');
     try {
@@ -335,6 +336,42 @@
       status('Immagine non caricata', 'err');
       await dialog('Immagine non caricata', '<p>' + esc(err.message || 'Formato non supportato.') + '</p><p class="muted small">Usa JPG, PNG, WebP o HEIC (da iPhone).</p>');
     }
+  }
+
+  /* One dialog for both: library grid + "upload from computer". Resolves to a public path or null. */
+  async function pickImage(title = 'Scegli un’immagine') {
+    status('Carico la libreria immagini…');
+    let list = [];
+    try { list = await loadLibrary(); status(''); } catch { status('Libreria non disponibile: puoi comunque caricare una foto', 'err'); }
+    const fresh = [...state.uploads.keys()].filter((p) => !list.includes(p));
+    const groups = {};
+    [...fresh, ...list.filter((p) => p.startsWith('/uploads/')), ...list.filter((p) => !p.startsWith('/uploads/'))].forEach((p) => {
+      const g = fresh.includes(p) ? 'Caricate ora' : p.startsWith('/uploads/') ? 'Caricate dal CMS' : 'Cartella · ' + p.split('/')[2];
+      (groups[g] = groups[g] || []).push(p);
+    });
+    const body = '<label class="btn lime upload-btn">Carica dal computer<input type="file" accept="image/*" hidden></label>'
+      + Object.entries(groups).map(([g, items]) => '<h3 class="lib-h">' + esc(g) + '</h3><div class="lib-grid">' + items.map((p) =>
+        '<button class="lib-item" value="pick:' + esc(p) + '" title="' + esc(p) + '"><img loading="lazy" src="' + esc(displayURL(p)) + '" alt=""><span>' + esc(p.split('/').pop()) + '</span></button>').join('') + '</div>').join('');
+    $('#dialog').classList.add('wide');
+    const pending = dialog(title, body, [['cancel', 'Annulla']]);
+    let file = null;
+    const input = $('#dialog-body input[type=file]');
+    input.onchange = () => { file = input.files?.[0] || null; if (file) $('#dialog').close('upload'); };
+    const choice = await pending;
+    $('#dialog').classList.remove('wide');
+    if (choice === 'upload' && file) {
+      status('Preparo l’immagine…');
+      try {
+        const { pub, w, h, size } = await addUpload(file);
+        status('Immagine pronta: ' + w + '×' + h + ' px, ' + Math.round(size / 1024) + ' KB', 'ok');
+        return pub;
+      } catch (err) {
+        status('Immagine non caricata', 'err');
+        await dialog('Immagine non caricata', '<p>' + esc(err.message || 'Formato non supportato.') + '</p><p class="muted small">Usa JPG, PNG, WebP o HEIC (da iPhone).</p>');
+        return null;
+      }
+    }
+    return choice && choice.startsWith('pick:') ? choice.slice(5) : null;
   }
 
   /* ---------------- drafts autosave ---------------- */
@@ -436,12 +473,18 @@
   const frame = $('#frame');
   const pageById = (id) => PAGES.find((p) => p.id === id) || PAGES[0];
 
-  function loadFrame() {
+  function reloadFrame() {
+    try { state.restoreScroll = frame.contentWindow.scrollY || 0; } catch { state.restoreScroll = 0; }
+    loadFrame(true);
+  }
+  function loadFrame(keepScroll = false) {
+    if (!keepScroll) state.restoreScroll = null;
     const p = pageById(state.page);
     const sep = p.url.includes('?') ? '&' : '?';
     state.selection = null;
     renderSelection();
     $('#seo-box').hidden = true;
+    if (!keepScroll) { $('#structure-box').hidden = true; state.expanded = null; }
     frame.src = p.url + sep + 'edit=1&lang=' + state.lang;
   }
 
@@ -456,7 +499,12 @@
       return;
     }
     if (d.limbo !== true) return;
-    if (d.type === 'ready') { state.sources = d.sources || {}; renderSEO(); sendUploadsMap(); }
+    if (d.type === 'ready') {
+      state.sources = d.sources || {};
+      renderSEO(); sendUploadsMap(); renderStructure();
+      if (state.restoreScroll) frameCmd({ command: 'scroll', y: state.restoreScroll });
+      state.restoreScroll = null;
+    }
     if (d.type === 'select') { state.selection = d.file ? d : null; renderSelection(); }
     if (d.type === 'edit' && typeof d.file === 'string' && typeof d.path === 'string') {
       if (!state.files.has(d.file)) return;
@@ -491,11 +539,175 @@
       + '<div class="sel-hint">La foto è la stessa in italiano e in inglese. Le foto caricate vengono ridotte a max 2400 px e convertite in WebP.</div>';
     $('#img-upload').onclick = () => $('#img-file').click();
     $('#img-file').onchange = (e) => { const f = e.target.files?.[0]; if (f) uploadFor(s, f); };
-    $('#img-library').onclick = () => chooseFromLibrary(s);
+    $('#img-library').onclick = async () => { const pub = await pickImage(); if (pub) await setImage(s, pub); };
     box.querySelectorAll('[data-alt-lang]').forEach((input) => input.addEventListener('input', () => {
       const f = input.dataset.altLang === state.lang ? s.altFile : otherLang(s.altFile);
       if (state.files.has(f)) applyEdit(f, s.altPath, input.value);
     }));
+  }
+
+  /* ---------------- structure (V3): sections, lists, galleries ---------------- */
+  const SECTION_LABELS = { workshop: 'Foto del laboratorio', custom: 'Su misura', featured: 'Progetti in evidenza', about: 'About', contact: 'Contatti' };
+  const DEFAULT_ORDER = ['workshop', 'custom', 'featured', 'about', 'contact'];
+  const swap = (arr, i, j) => { if (!Array.isArray(arr) || j < 0 || j >= arr.length || i < 0 || i >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
+  const thumb = (src, cls = 'st-thumb') => src ? '<img class="' + cls + '" src="' + esc(displayURL(src)) + '" alt="" loading="lazy">' : '<span class="' + cls + ' empty">—</span>';
+  const uniqueSlug = (title, taken) => { const base = slugify(title); let s = base, i = 2; while (taken.includes(s)) s = base + '-' + i++; return s; };
+  let structureRun = 0;
+
+  async function renderStructure() {
+    const run = ++structureRun;
+    const box = $('#structure-box'), root = $('#structure');
+    const page = state.page;
+    const acts = {}; let n = 0;
+    const act = (fn) => { const id = 'a' + n++; acts[id] = fn; return id; };
+    const btn = (label, fn, opts = {}) => '<button type="button" class="st-btn' + (opts.cls ? ' ' + opts.cls : '') + '" data-act="' + act(fn) + '"' + (opts.disabled ? ' disabled' : '') + ' title="' + esc(opts.title || label) + '">' + label + '</button>';
+    const after = async (fn, reload = true) => { await fn(); if (reload) reloadFrame(); else renderStructure(); };
+    const projPath = 'content/' + state.lang + '/projects.json';
+    let html = '', title = 'Struttura della pagina';
+
+    /* gallery of image paths with move / remove / add */
+    const galleryHTML = (list, ops) => '<div class="st-gallery">' + list.map((src, i) => '<div class="st-gitem">' + thumb(src, 'st-gimg')
+      + '<div class="st-gbar">' + btn('←', () => ops.move(i, i - 1), { disabled: i === 0, title: 'Sposta prima' }) + btn('→', () => ops.move(i, i + 1), { disabled: i === list.length - 1, title: 'Sposta dopo' }) + btn('×', () => ops.remove(i), { cls: 'danger', title: 'Togli dalla galleria' }) + '</div></div>').join('')
+      + '<button type="button" class="st-add" data-act="' + act(ops.add) + '">+ Foto</button></div>';
+
+    if (page === 'home') {
+      const homePath = 'content/' + state.lang + '/pages/home.json';
+      await Promise.all([loadFile(homePath), loadFile(projPath)]);
+      const home = current(homePath) || {};
+      const order = Array.isArray(home.section_order) && home.section_order.length ? home.section_order : DEFAULT_ORDER;
+      const vis = home.section_visibility || {};
+      const move = (i, j) => after(() => mutateBoth('pages/home.json', (d) => { const o = (Array.isArray(d.section_order) && d.section_order.length ? d.section_order : DEFAULT_ORDER).slice(); swap(o, i, j); d.section_order = o; }));
+      title = 'Blocchi della homepage';
+      html += '<p class="st-note">Il titolo iniziale e il logo restano sempre in alto. Sposta o nascondi i blocchi sotto.</p><div class="st-list">'
+        + order.map((key, i) => '<div class="st-row' + (vis[key] === false ? ' off' : '') + '"><span class="st-name">' + esc(SECTION_LABELS[key] || key) + '</span>'
+          + btn('↑', () => move(i, i - 1), { disabled: i === 0, title: 'Sposta su' }) + btn('↓', () => move(i, i + 1), { disabled: i === order.length - 1, title: 'Sposta giù' })
+          + btn(vis[key] === false ? 'Mostra' : 'Nascondi', () => after(() => mutateBoth('pages/home.json', (d) => { d.section_visibility = { ...(d.section_visibility || {}), [key]: vis[key] === false }; })), { cls: 'wide' }) + '</div>').join('') + '</div>';
+      const projects = current(projPath)?.projects || [];
+      html += '<h3 class="st-h">Progetti in evidenza</h3><div class="st-list">' + projects.map((p, i) => '<label class="st-row check"><input type="checkbox" data-feat="' + i + '"' + (p.featured ? ' checked' : '') + '>' + thumb(p.cover) + '<span class="st-name">' + esc(p.title || p.slug) + '</span></label>').join('') + '</div><p class="st-note">L’ordine è quello della pagina Progetti.</p>';
+      root.onchange = (e) => { const i = e.target.dataset?.feat; if (i != null) after(() => mutateBoth('projects.json', (d) => { if (d.projects?.[i]) d.projects[i].featured = e.target.checked; })); };
+    } else if (page === 'projects') {
+      await loadFile(projPath);
+      const projects = current(projPath)?.projects || [];
+      const move = (i, j) => after(() => mutateBoth('projects.json', (d) => swap(d.projects, i, j)));
+      title = 'Progetti';
+      html += '<div class="st-list">' + projects.map((p, i) => '<div class="st-row">' + thumb(p.cover) + '<span class="st-name">' + esc(p.title || p.slug) + '</span>'
+        + btn('↑', () => move(i, i - 1), { disabled: i === 0, title: 'Sposta su' }) + btn('↓', () => move(i, i + 1), { disabled: i === projects.length - 1, title: 'Sposta giù' })
+        + btn('Apri', () => goTo('project:' + p.slug), { cls: 'wide' }) + '</div>').join('') + '</div>'
+        + '<button type="button" class="btn st-new" data-act="' + act(newProject) + '">+ Nuovo progetto</button>';
+      root.onchange = null;
+    } else if (page.startsWith('project:')) {
+      await loadFile(projPath);
+      const slug = page.slice(8);
+      const projects = current(projPath)?.projects || [];
+      const idx = projects.findIndex((p) => p.slug === slug);
+      const p = projects[idx];
+      if (!p) { box.hidden = true; return; }
+      const gal = Array.isArray(p.gallery) ? p.gallery : [];
+      const editGal = (fn) => after(() => mutateBoth('projects.json', (d) => { const q = d.projects?.[idx]; if (!q) return; q.gallery = Array.isArray(q.gallery) ? q.gallery : []; fn(q.gallery, q); }));
+      title = 'Progetto · ' + (p.title || slug);
+      html += '<div class="st-cover">' + thumb(p.cover, 'st-cover-img') + '<div><b>Copertina</b><span class="st-note">Usata nella pagina Progetti e in homepage.</span>'
+        + btn('Cambia copertina', async () => { const pub = await pickImage('Copertina del progetto'); if (pub) after(() => mutateBoth('projects.json', (d) => { if (d.projects?.[idx]) d.projects[idx].cover = pub; })); }, { cls: 'wide' }) + '</div></div>'
+        + '<label class="st-row check"><input type="checkbox" id="st-featured"' + (p.featured ? ' checked' : '') + '><span class="st-name">Mostra in homepage</span></label>'
+        + '<div class="st-fields">'
+        + '<label>Categoria · ' + state.lang.toUpperCase() + '<input type="text" data-field="category" value="' + esc(p.category || '') + '"></label>'
+        + '<label>Luogo · ' + state.lang.toUpperCase() + '<input type="text" data-field="location" value="' + esc(p.location || '') + '" placeholder="Vuoto = Vicenza (dal footer)"></label>'
+        + '<label>Anno<input type="text" data-field="year" data-both="1" value="' + esc(p.year || '') + '"></label>'
+        + '</div><p class="st-note">Titolo e descrizione si modificano cliccandoli nella pagina.</p>'
+        + '<h3 class="st-h">Galleria (' + gal.length + ')</h3>'
+        + galleryHTML(gal, {
+          move: (i, j) => editGal((g) => swap(g, i, j)),
+          remove: (i) => editGal((g) => g.splice(i, 1)),
+          add: async () => { const pub = await pickImage('Aggiungi una foto alla galleria'); if (pub) editGal((g) => g.push(pub)); },
+        })
+        + '<button type="button" class="btn ghost danger st-new" data-act="' + act(() => deleteProject(idx)) + '">Elimina progetto</button>';
+      root.onchange = (e) => {
+        const t = e.target;
+        if (t.id === 'st-featured') { after(() => mutateBoth('projects.json', (d) => { if (d.projects?.[idx]) d.projects[idx].featured = t.checked; })); return; }
+        const f = t.dataset?.field;
+        if (!f) return;
+        if (t.dataset.both) after(() => mutateBoth('projects.json', (d) => { if (d.projects?.[idx]) d.projects[idx][f] = t.value.trim(); }));
+        else { applyEdit(projPath, 'projects.' + idx + '.' + f, t.value.trim()); reloadFrame(); }
+      };
+    } else if (page === 'custom') {
+      const galPath = 'content/' + state.lang + '/custom-gallery.json';
+      await loadFile(galPath);
+      const cols = current(galPath)?.collections || [];
+      const move = (i, j) => { if (state.expanded === i) state.expanded = j; after(() => mutateBoth('custom-gallery.json', (d) => swap(d.collections, i, j))); };
+      const editCol = (ci, fn) => after(() => mutateBoth('custom-gallery.json', (d) => { const c = d.collections?.[ci]; if (!c) return; c.images = Array.isArray(c.images) ? c.images : []; fn(c); }));
+      title = 'Archivio Su misura';
+      html += '<p class="st-note">Ogni collezione ha una foto principale e una galleria. Clicca “Foto” per gestirle.</p><div class="st-list">' + cols.map((c, i) => {
+        const open = state.expanded === i;
+        const imgs = c.images || [];
+        return '<div class="st-row">' + thumb(c.hero || imgs[0]) + '<span class="st-name">' + esc(c.title || '—') + ' <small>' + imgs.length + '</small></span>'
+          + btn('↑', () => move(i, i - 1), { disabled: i === 0, title: 'Sposta su' }) + btn('↓', () => move(i, i + 1), { disabled: i === cols.length - 1, title: 'Sposta giù' })
+          + btn(open ? 'Chiudi' : 'Foto', () => { state.expanded = open ? null : i; renderStructure(); }, { cls: 'wide' }) + '</div>'
+          + (open ? '<div class="st-sub"><div class="st-cover">' + thumb(c.hero || imgs[0], 'st-cover-img') + '<div><b>Foto principale</b>'
+            + btn('Cambia', async () => { const pub = await pickImage('Foto principale della collezione'); if (pub) editCol(i, (col) => { col.hero = pub; }); }, { cls: 'wide' }) + '</div></div>'
+            + galleryHTML(imgs, {
+              move: (a, b) => editCol(i, (col) => swap(col.images, a, b)),
+              remove: (a) => editCol(i, (col) => col.images.splice(a, 1)),
+              add: async () => { const pub = await pickImage('Aggiungi una foto alla collezione'); if (pub) editCol(i, (col) => col.images.push(pub)); },
+            })
+            + '<button type="button" class="btn ghost danger st-new" data-act="' + act(() => deleteCollection(i)) + '">Elimina collezione</button></div>' : '');
+      }).join('') + '</div><button type="button" class="btn st-new" data-act="' + act(newCollection) + '">+ Nuova collezione</button>';
+      root.onchange = null;
+    } else { box.hidden = true; return; }
+
+    if (run !== structureRun) return;
+    $('#structure-title').textContent = title;
+    root.innerHTML = html;
+    root.onclick = (e) => { const b = e.target.closest('[data-act]'); if (b && !b.disabled && acts[b.dataset.act]) acts[b.dataset.act](); };
+    box.hidden = false;
+  }
+
+  async function askTitles(heading, extra = '') {
+    const choice = await dialog(heading, '<div class="form"><label>Titolo · IT<input type="text" id="new-it"></label><label>Titolo · EN<input type="text" id="new-en" placeholder="Vuoto = come in italiano"></label>' + extra + '</div>', [['cancel', 'Annulla'], ['ok', 'Crea', 'lime']]);
+    if (choice !== 'ok') return null;
+    const it = $('#new-it').value.trim(), en = $('#new-en').value.trim() || it;
+    const year = $('#new-year')?.value.trim() || '';
+    return it ? { it, en, year } : null;
+  }
+  async function newProject() {
+    const t = await askTitles('Nuovo progetto', '<label>Anno<input type="text" id="new-year" value="' + new Date().getFullYear() + '"></label>');
+    if (!t) return;
+    await loadFile('content/it/projects.json');
+    const slug = uniqueSlug(t.it, (current('content/it/projects.json')?.projects || []).map((p) => p.slug));
+    await mutateBoth('projects.json', (d, l) => {
+      d.projects = Array.isArray(d.projects) ? d.projects : [];
+      d.projects.push({ slug, title: l === 'it' ? t.it : t.en, category: '', year: t.year, location: '', description: '', cover: '', gallery: [], featured: false });
+    });
+    status('Progetto creato in bozza: aggiungi copertina e foto', 'ok');
+    goTo('project:' + slug);
+  }
+  async function deleteProject(idx) {
+    const p = (current('content/' + state.lang + '/projects.json')?.projects || [])[idx];
+    if (!p) return;
+    const ok = await dialog('Eliminare il progetto?', '<p><b>' + esc(p.title || p.slug) + '</b> verrà tolto dal sito in italiano e in inglese quando pubblichi. Le foto restano nella libreria.</p>', [['cancel', 'Annulla'], ['ok', 'Elimina', 'lime']]);
+    if (ok !== 'ok') return;
+    await mutateBoth('projects.json', (d) => { if (Array.isArray(d.projects)) d.projects.splice(idx, 1); });
+    goTo('projects');
+  }
+  async function newCollection() {
+    const t = await askTitles('Nuova collezione');
+    if (!t) return;
+    let index = 0;
+    await mutateBoth('custom-gallery.json', (d, l) => {
+      d.collections = Array.isArray(d.collections) ? d.collections : [];
+      d.collections.push({ title: l === 'it' ? t.it : t.en, hero: '', images: [] });
+      index = d.collections.length - 1;
+    });
+    state.expanded = index;
+    status('Collezione creata in bozza: aggiungi le foto', 'ok');
+    reloadFrame();
+  }
+  async function deleteCollection(i) {
+    const c = (current('content/' + state.lang + '/custom-gallery.json')?.collections || [])[i];
+    if (!c) return;
+    const ok = await dialog('Eliminare la collezione?', '<p><b>' + esc(c.title || '—') + '</b> verrà tolta dall’archivio in italiano e in inglese quando pubblichi. Le foto restano nella libreria.</p>', [['cancel', 'Annulla'], ['ok', 'Elimina', 'lime']]);
+    if (ok !== 'ok') return;
+    state.expanded = null;
+    await mutateBoth('custom-gallery.json', (d) => { if (Array.isArray(d.collections)) d.collections.splice(i, 1); });
+    reloadFrame();
   }
 
   function renderSEO() {
@@ -522,7 +734,17 @@
   }
 
   /* ---------------- controls ---------------- */
-  $('#page').innerHTML = PAGES.map((p) => '<option value="' + p.id + '">' + esc(p.label) + '</option>').join('');
+  async function buildPages() {
+    const path = 'content/it/projects.json';
+    await loadFile(path);
+    const projects = current(path)?.projects || [];
+    PAGES = BASE_PAGES.slice();
+    PAGES.splice(2, 0, ...projects.map((p) => ({ id: 'project:' + p.slug, label: '↳ ' + (p.title || p.slug), url: '/project-japan.html?project=' + encodeURIComponent(p.slug) })));
+    if (!PAGES.some((p) => p.id === state.page)) state.page = 'projects';
+    $('#page').innerHTML = PAGES.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.label) + '</option>').join('');
+    $('#page').value = state.page;
+  }
+  const goTo = async (id) => { state.page = id; await buildPages(); loadFrame(); };
   $('#page').addEventListener('change', (e) => { state.page = e.target.value; loadFrame(); });
   document.querySelectorAll('#lang button').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.lang === state.lang) return;
@@ -541,7 +763,7 @@
     if (ok !== 'ok') return;
     state.drafts.clear(); saveDrafts(); idb.clear();
     state.uploads.forEach((u, pub) => { if (!u.published) { URL.revokeObjectURL(u.url); state.uploads.delete(pub); } });
-    renderChanges(); status(''); loadFrame();
+    renderChanges(); status(''); await buildPages(); loadFrame();
   });
   window.addEventListener('beforeunload', (e) => { if (state.drafts.size) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -576,6 +798,7 @@
     }
     await offerDraftRestore();
     renderChanges();
+    await buildPages();
     loadFrame();
   }
   start();
