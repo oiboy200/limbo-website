@@ -45,8 +45,11 @@ document.addEventListener('DOMContentLoaded',()=>{
     /* The text above the wordmark scrolls 1:1; with the smoothstep curve the logo would catch up
        with it unless the travel is at least ~1.125x the vertical distance, so it never overlaps the copy */
     travel=Math.max(300,window.innerHeight*.58,(start.top-end.top)*1.15);
+    /* The flight sits at its starting box and moves with transform only (smooth, GPU) */
+    flight.style.left=start.left+'px';flight.style.top=start.top+'px';flight.style.width=start.width+'px';
     render();
   };
+  const place=(x,y,w)=>{flight.style.transform='translate3d('+(x-start.left)+'px,'+(y-start.top)+'px,0) scale('+(w/start.width)+')';};
   const render=()=>{
     if(!start||!end)return;
     const y=window.scrollY;
@@ -56,17 +59,13 @@ document.addEventListener('DOMContentLoaded',()=>{
       const distance=Math.max(1,start.top-end.top);
       const p=Math.max(0,Math.min(1,y/distance));
       const eased=p*p*(3-2*p);
-      flight.style.left=(start.left+(end.left-start.left)*eased)+'px';
-      flight.style.top=Math.max(end.top,start.top-y)+'px';
-      flight.style.width=(start.width+(end.width-start.width)*eased)+'px';
+      place(start.left+(end.left-start.left)*eased,Math.max(end.top,start.top-y),start.width+(end.width-start.width)*eased);
       return;
     }
     const p=Math.max(0,Math.min(1,y/travel));
     const eased=p*p*(3-2*p);
     const lerp=(a,b)=>a+(b-a)*eased;
-    flight.style.left=lerp(start.left,end.left)+'px';
-    flight.style.top=lerp(start.top,end.top)+'px';
-    flight.style.width=lerp(start.width,end.width)+'px';
+    place(lerp(start.left,end.left),lerp(start.top,end.top),lerp(start.width,end.width));
   };
   if(source.complete)measure();else source.addEventListener('load',measure,{once:true});
   window.addEventListener('scroll',render,{passive:true});
@@ -97,7 +96,10 @@ document.addEventListener('DOMContentLoaded',initWorkshopImageMotion);
 document.addEventListener('DOMContentLoaded',()=>{
   const button=document.querySelector('.menu-toggle'),nav=document.querySelector('.site-header nav');
   if(!button||!nav)return;
-  const set=open=>{nav.classList.toggle('open',open);document.documentElement.classList.toggle('menu-open',open);button.setAttribute('aria-expanded',String(open));};
+  const set=open=>{
+    nav.classList.toggle('open',open);document.documentElement.classList.toggle('menu-open',open);button.setAttribute('aria-expanded',String(open));
+    const lenis=window.__limboLenis;if(lenis)open?lenis.stop():lenis.start();
+  };
   button.addEventListener('click',()=>set(!nav.classList.contains('open')));
   nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>set(false)));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')set(false);});

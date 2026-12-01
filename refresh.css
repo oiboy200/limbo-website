@@ -1,0 +1,103 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;800;900&display=swap');
+/* ==========================================================================
+   LIMBO — design refresh (loaded after styles.css)
+   One heavy thing — the LIMBO wordmark — and everything else light and tidy:
+   hamburger left, logo centred, full-screen menu, light type, one spacing rhythm.
+   ========================================================================== */
+:root{
+  --head:64px;
+  --gap:clamp(96px,11vw,170px);   /* space between home blocks */
+  --gap-s:clamp(22px,2.6vw,40px); /* space inside a block (title → photo → bar) */
+  --fs-label:12px;
+  --fs-body:17px;
+  --grid-gap:6px;
+}
+@media(max-width:760px){:root{--head:58px;--gap:88px;--gap-s:22px;--fs-body:16px}}
+
+html body{font-weight:400}
+
+/* ---------- header: ☰ left · LIMBO centre · language + contact right ---------- */
+html .site-header{display:flex!important;align-items:center;gap:0;height:var(--head);padding:0 var(--pad);background:var(--yellow);border-bottom:1px solid var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
+html .site-header .menu-toggle{display:flex!important;order:-1;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;width:38px;height:38px;margin:0 0 0 -6px!important;padding:6px!important;border:0;background:none;font-size:0!important;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html .site-header .menu-toggle span{display:block;width:26px;height:2px;background:var(--ink);transition:transform .5s var(--ease)}
+html.menu-open .site-header .menu-toggle span:first-child{transform:translateY(4px) rotate(45deg)}
+html.menu-open .site-header .menu-toggle span:last-child{transform:translateY(-4px) rotate(-45deg)}
+html .site-header .mini-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(86px,7.2vw,108px);margin:0}
+html .site-header>.language-switch{display:flex;margin-left:auto;gap:7px;font-size:var(--fs-label)}
+html .site-header>.language-switch .language-option{font-size:var(--fs-label);padding:6px 0}
+html .header-contact{margin-left:22px;font-size:var(--fs-label);font-weight:700;text-transform:uppercase;letter-spacing:.02em;line-height:1.2;border-bottom:1px solid currentColor}
+@media(max-width:760px){
+  html .site-header>.language-switch{display:none}
+  html .header-contact{margin-left:auto}
+}
+
+/* ---------- full-screen menu ---------- */
+html .site-header nav{display:flex;position:fixed;inset:var(--head) 0 0 0;justify-self:stretch;align-self:stretch;width:auto;grid-column:auto;z-index:0;margin:0!important;padding:clamp(10px,2vw,24px) var(--pad) calc(var(--pad) + 6px);flex-direction:column;justify-content:flex-start;gap:0!important;background:var(--yellow);border:0;overflow-y:auto;
+  opacity:0;visibility:hidden;transform:translateY(-14px);transition:opacity .35s var(--ease),transform .55s var(--ease),visibility 0s linear .55s}
+html .site-header nav.open{opacity:1;visibility:visible;transform:none;transition:opacity .35s var(--ease),transform .55s var(--ease)}
+html .site-header nav a{display:block;font-size:clamp(46px,8.6vw,136px)!important;font-weight:300;line-height:1;letter-spacing:-.045em!important;text-transform:uppercase;padding:.13em 0 .09em;border-bottom:1px solid var(--line);transition:padding-left .45s var(--ease)}
+html .site-header nav a:hover{opacity:1;padding-left:.22em}
+html .site-header nav .menu-language{display:flex!important;align-self:flex-start;margin-top:auto;padding-top:30px;border:0;width:auto;gap:12px;font-size:14px!important}
+html .site-header nav .menu-language .language-option{font-size:14px!important;padding:4px 0}
+html.menu-open,html.menu-open body{overflow:hidden}
+html.menu-open .site-header .mini-logo{visibility:visible!important}
+
+/* ---------- logo flight: transform only ---------- */
+.logo-flight{will-change:transform}
+
+/* ---------- type scale: display · title · lead · body · label ---------- */
+/* Display — section and page titles, light and huge */
+html .home-custom h2,html .home-about>h2,html .home-contact h2,html .page-title{font-size:clamp(64px,10.5vw,176px)!important;font-weight:300!important;line-height:.86!important;letter-spacing:-.055em!important;text-transform:uppercase}
+html .home-custom h2 span,html .page-title span{font-size:.2em;font-weight:400;letter-spacing:0;vertical-align:top}
+html .case-title{font-weight:300!important;letter-spacing:-.06em!important}
+/* Title — the opening sentence */
+html .hero .hero-copy p{font-size:clamp(30px,3.6vw,56px)!important;font-weight:300!important;line-height:1.04!important;letter-spacing:-.035em!important;max-width:15em}
+/* Lead */
+html .page-lead,html .case-deck>p,html .custom-intro p,html .home-about .about-copy p{font-weight:300!important;font-size:clamp(24px,2.5vw,38px)!important;line-height:1.12!important;letter-spacing:-.025em!important}
+/* Body */
+html .page-copy,html .page-copy p{font-size:var(--fs-body)!important;font-weight:400!important;line-height:1.55!important;letter-spacing:-.005em!important}
+html .page-copy strong,html .page-copy b{font-weight:600}
+/* Label — small, bold, uppercase */
+html .eyebrow,html .hero-index,html .home-section-label,html .image-caption,html .project-meta,html .case-topline>span,html .case-facts span,html .case-image figcaption,html .custom-project-heading span,html .custom-intro span,html .custom-end span,html .scroll-note{font-size:var(--fs-label)!important;font-weight:700!important;letter-spacing:.02em!important;text-transform:uppercase}
+html .home-section-label *,html .image-caption *,html .project-meta *{font-size:inherit!important;letter-spacing:inherit!important}
+html .about-copy a,html .custom-end a{font-size:var(--fs-label)!important;font-weight:700;letter-spacing:.02em!important;text-transform:uppercase}
+html .case-facts b{font-size:15px!important;font-weight:500}
+
+@media(max-width:760px){
+  html .home-custom h2,html .home-about>h2,html .home-contact h2,html .page-title{font-size:clamp(46px,13.5vw,72px)!important}
+  html .hero .hero-copy p{font-size:clamp(26px,7.4vw,34px)!important}
+  html .page-lead,html .case-deck>p,html .custom-intro p,html .home-about .about-copy p{font-size:clamp(21px,5.6vw,25px)!important}
+  html .case-facts b{font-size:13px!important}
+}
+
+/* ---------- home: one spacing rhythm ---------- */
+html .home-image-section{padding-bottom:0!important}
+html .home-custom,html .home-featured,html .home-about{padding-top:var(--gap)!important;padding-bottom:0!important}
+html .home-custom h2,html .home-about>h2{margin:0 0 var(--gap-s)!important}
+html .home-custom .home-section-label,html .home-featured .home-section-label,html .home-about .home-section-label{margin-top:var(--gap-s)}
+html .home-contact{margin-top:var(--gap)}
+html .about-split{gap:clamp(28px,6vw,110px)}
+
+/* ---------- photo grids: tight, edge to edge ---------- */
+html .home-projects,html .project-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--grid-gap)!important;margin-left:calc(-1 * var(--pad));margin-right:calc(-1 * var(--pad))}
+html .home-project,html .project-list .project-card,html .project-list .project-card:nth-child(even){width:auto!important;margin:0!important}
+html .home-project img,html .project-list .project-card img{width:100%;height:auto!important;max-height:none!important;aspect-ratio:4/5;object-fit:cover}
+/* a single (or odd last) project takes the whole width */
+html .home-project:last-child:nth-child(odd),html .project-list .project-card:last-child:nth-child(odd){grid-column:1/-1}
+html .home-project:last-child:nth-child(odd) img,html .project-list .project-card:last-child:nth-child(odd) img{aspect-ratio:16/9}
+html .home-project>div,html .project-list .project-meta{padding:10px var(--pad) 0;margin:0!important}
+html .project-list{margin-top:clamp(48px,6vw,90px)!important}
+html .custom-project-details{gap:var(--grid-gap)!important}
+html .custom-project-heading h2{font-size:clamp(30px,4.2vw,68px)!important;font-weight:300!important;letter-spacing:-.045em!important;text-transform:uppercase;line-height:.95}
+@media(max-width:760px){
+  html .home-projects,html .project-list{grid-template-columns:1fr}
+  html .home-project img,html .project-list .project-card img,html .home-project:last-child:nth-child(odd) img,html .project-list .project-card:last-child:nth-child(odd) img{aspect-ratio:4/5}
+}
+
+/* ---------- inner pages ---------- */
+html .page-main{padding-top:calc(var(--head) + clamp(36px,5vw,80px))!important}
+html .page-title{margin:clamp(28px,4vw,56px) 0 clamp(26px,3.4vw,48px)!important}
+
+/* ---------- footer ---------- */
+html .site-footer>div,html .footer-links a,html .footer-social,html .footer-social a{font-size:13px!important}
+html .site-footer small{font-size:var(--fs-label)!important}
