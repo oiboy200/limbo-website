@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;700;800;900&display=swap');
 /* ==========================================================================
    LIMBO — design refresh (loaded after styles.css)
-   One heavy thing — the LIMBO wordmark — and everything else light and tidy:
+   Bold Inter throughout (LIMBO's voice), with a clearer scale and a tidier layout:
    hamburger left, logo centred, full-screen menu, light type, one spacing rhythm.
    ========================================================================== */
 :root{
@@ -14,7 +14,7 @@
 }
 @media(max-width:760px){:root{--head:58px;--gap:88px;--gap-s:22px;--fs-body:16px}}
 
-html body{font-weight:400}
+html body{font-weight:700}
 
 /* ---------- header: ☰ left · LIMBO centre · language + contact right ---------- */
 html .site-header{display:flex!important;align-items:center;gap:0;height:var(--head);padding:0 var(--pad);background:var(--yellow);border-bottom:1px solid var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -35,7 +35,7 @@ html .header-contact{margin-left:22px;font-size:var(--fs-label);font-weight:700;
 html .site-header nav{display:flex;position:fixed;inset:var(--head) 0 0 0;justify-self:stretch;align-self:stretch;width:auto;grid-column:auto;z-index:0;margin:0!important;padding:clamp(10px,2vw,24px) var(--pad) calc(var(--pad) + 6px);flex-direction:column;justify-content:flex-start;gap:0!important;background:var(--yellow);border:0;overflow-y:auto;
   opacity:0;visibility:hidden;transform:translateY(-14px);transition:opacity .35s var(--ease),transform .55s var(--ease),visibility 0s linear .55s}
 html .site-header nav.open{opacity:1;visibility:visible;transform:none;transition:opacity .35s var(--ease),transform .55s var(--ease)}
-html .site-header nav a{display:block;font-size:clamp(46px,8.6vw,136px)!important;font-weight:300;line-height:1;letter-spacing:-.045em!important;text-transform:uppercase;padding:.13em 0 .09em;border-bottom:1px solid var(--line);transition:padding-left .45s var(--ease)}
+html .site-header nav a{display:block;font-size:clamp(46px,8.6vw,136px)!important;font-weight:800;line-height:1;letter-spacing:-.045em!important;text-transform:uppercase;padding:.13em 0 .09em;border-bottom:1px solid var(--line);transition:padding-left .45s var(--ease)}
 html .site-header nav a:hover{opacity:1;padding-left:.22em}
 html .site-header nav .menu-language{display:flex!important;align-self:flex-start;margin-top:auto;padding-top:30px;border:0;width:auto;gap:12px;font-size:14px!important}
 html .site-header nav .menu-language .language-option{font-size:14px!important;padding:4px 0}
@@ -47,21 +47,21 @@ html.menu-open .site-header .mini-logo{visibility:visible!important}
 
 /* ---------- type scale: display · title · lead · body · label ---------- */
 /* Display — section and page titles, light and huge */
-html .home-custom h2,html .home-about>h2,html .home-contact h2,html .page-title{font-size:clamp(64px,10.5vw,176px)!important;font-weight:300!important;line-height:.86!important;letter-spacing:-.055em!important;text-transform:uppercase}
+html .home-custom h2,html .home-about>h2,html .home-contact h2,html .page-title{font-size:clamp(64px,10.5vw,176px)!important;font-weight:800!important;line-height:.86!important;letter-spacing:-.055em!important;text-transform:uppercase}
 html .home-custom h2 span,html .page-title span{font-size:.2em;font-weight:400;letter-spacing:0;vertical-align:top}
-html .case-title{font-weight:300!important;letter-spacing:-.06em!important}
+html .case-title{font-weight:800!important;letter-spacing:-.06em!important}
 /* Title — the opening sentence */
-html .hero .hero-copy p{font-size:clamp(30px,3.6vw,56px)!important;font-weight:300!important;line-height:1.04!important;letter-spacing:-.035em!important;max-width:15em}
+html .hero .hero-copy p{font-size:clamp(30px,3.6vw,56px)!important;font-weight:700!important;line-height:1.04!important;letter-spacing:-.035em!important;max-width:15em}
 /* Lead */
-html .page-lead,html .case-deck>p,html .custom-intro p,html .home-about .about-copy p{font-weight:300!important;font-size:clamp(24px,2.5vw,38px)!important;line-height:1.12!important;letter-spacing:-.025em!important}
+html .page-lead,html .case-deck>p,html .custom-intro p,html .home-about .about-copy p{font-weight:700!important;font-size:clamp(24px,2.5vw,38px)!important;line-height:1.12!important;letter-spacing:-.025em!important}
 /* Body */
-html .page-copy,html .page-copy p{font-size:var(--fs-body)!important;font-weight:400!important;line-height:1.55!important;letter-spacing:-.005em!important}
-html .page-copy strong,html .page-copy b{font-weight:600}
+html .page-copy,html .page-copy p{font-size:var(--fs-body)!important;font-weight:700!important;line-height:1.55!important;letter-spacing:-.005em!important}
+html .page-copy strong,html .page-copy b{font-weight:800}
 /* Label — small, bold, uppercase */
 html .eyebrow,html .hero-index,html .home-section-label,html .image-caption,html .project-meta,html .case-topline>span,html .case-facts span,html .case-image figcaption,html .custom-project-heading span,html .custom-intro span,html .custom-end span,html .scroll-note{font-size:var(--fs-label)!important;font-weight:700!important;letter-spacing:.02em!important;text-transform:uppercase}
 html .home-section-label *,html .image-caption *,html .project-meta *{font-size:inherit!important;letter-spacing:inherit!important}
 html .about-copy a,html .custom-end a{font-size:var(--fs-label)!important;font-weight:700;letter-spacing:.02em!important;text-transform:uppercase}
-html .case-facts b{font-size:15px!important;font-weight:500}
+html .case-facts b{font-size:15px!important;font-weight:700}
 
 @media(max-width:760px){
   html .home-custom h2,html .home-about>h2,html .home-contact h2,html .page-title{font-size:clamp(46px,13.5vw,72px)!important}
@@ -88,7 +88,7 @@ html .home-project:last-child:nth-child(odd) img,html .project-list .project-car
 html .home-project>div,html .project-list .project-meta{padding:10px var(--pad) 0;margin:0!important}
 html .project-list{margin-top:clamp(48px,6vw,90px)!important}
 html .custom-project-details{gap:var(--grid-gap)!important}
-html .custom-project-heading h2{font-size:clamp(30px,4.2vw,68px)!important;font-weight:300!important;letter-spacing:-.045em!important;text-transform:uppercase;line-height:.95}
+html .custom-project-heading h2{font-size:clamp(30px,4.2vw,68px)!important;font-weight:800!important;letter-spacing:-.045em!important;text-transform:uppercase;line-height:.95}
 @media(max-width:760px){
   html .home-projects,html .project-list{grid-template-columns:1fr}
   html .home-project img,html .project-list .project-card img,html .home-project:last-child:nth-child(odd) img,html .project-list .project-card:last-child:nth-child(odd) img{aspect-ratio:4/5}
