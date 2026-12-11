@@ -29,7 +29,7 @@
   /* Navigation is white on the dark pictures, black everywhere else */
   const header=$('header'),lights=$$('[data-light]');let toneTick=0;
   const tone=()=>{toneTick=0;const y=header.getBoundingClientRect().top+26;header.classList.toggle('light',lights.some(n=>{const r=n.getBoundingClientRect();return r.top<=y&&r.bottom>y;}));};
-  ['scroll','resize'].forEach(e=>addEventListener(e,()=>{if(!toneTick)toneTick=requestAnimationFrame(tone);},{passive:true}));tone();
+  ['scroll','resize'].forEach(e=>addEventListener(e,()=>{if(!toneTick)toneTick=requestAnimationFrame(tone);},{passive:true}));new ResizeObserver(tone).observe(document.body);tone();
 
   /* Index: pointing at a name (or scrolling to it, on a phone) changes the picture behind */
   const names=$('.names'),grounds=$('.grounds div');
