@@ -2,6 +2,7 @@
   "collections": [
     {
       "title": "GREEN",
+      "home": 1,
       "hero": "/limbo_web_assets/green/hero.webp",
       "images": [
         "/limbo_web_assets/green/01.webp",
@@ -22,6 +23,7 @@
     },
     {
       "title": "JACK",
+      "home": 3,
       "hero": "/limbo_web_assets/jack/01.webp",
       "images": [
         "/limbo_web_assets/jack/02.webp",
@@ -32,6 +34,7 @@
     },
     {
       "title": "RED",
+      "home": 2,
       "hero": "/limbo_web_assets/red/01.webp",
       "images": [
         "/limbo_web_assets/red/02.webp",

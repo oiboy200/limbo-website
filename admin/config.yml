@@ -212,6 +212,7 @@ collections:
             summary: "{{fields.title}}"
             fields:
               - { label: Nome collezione, name: title, widget: string, i18n: true }
+              - { label: "Posizione in homepage (1, 2, 3… — vuoto = non mostrata)", name: home, widget: number, value_type: int, min: 1, i18n: duplicate, required: false }
               - { label: Immagine principale, name: hero, widget: image, i18n: duplicate }
               - { label: Altre immagini, name: images, widget: image, multiple: true, i18n: duplicate, required: false }
 

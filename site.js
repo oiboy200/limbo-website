@@ -155,7 +155,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     get(base+'site.json'),
     pageFiles[pageId]?get(base+pageFiles[pageId]):null,
     ['home','projects','project'].includes(pageId)?get(base+'projects.json'):null,
-    pageId==='custom'?get(base+'custom-gallery.json'):null
+    ['home','custom'].includes(pageId)?get(base+'custom-gallery.json'):null
   ]);
   const projects=Array.isArray(projectData?.projects)?projectData.projects:[];
   const data={site:site||{},page:page||{}};
@@ -189,7 +189,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   const tag=(node,attr,key)=>{node.setAttribute(attr,key);return node;};
   const projectURL=p=>'project-japan.html?project='+encodeURIComponent(p.slug||'');
 
-  /* Homepage: section order/visibility + featured projects */
+  /* Homepage: section order/visibility + featured projects (free tiles are filled with
+     the custom collections that have a "home" position, up to 4 tiles) */
   if(pageId==='home'){
     const main=document.querySelector('.limbo-home');
     const sections={};document.querySelectorAll('[data-section]').forEach(s=>{sections[s.dataset.section]=s;});
@@ -199,13 +200,17 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(main)order.forEach(key=>{if(sections[key])main.appendChild(sections[key]);});
     const grid=document.querySelector('.home-projects');
     const featured=projects.filter(p=>p.featured);
-    if(grid&&featured.length){
+    const tiles=featured.map(p=>({href:projectURL(p),src:p.cover,title:p.title,detail:[String(p.location||'').split(',')[0].trim(),p.year].filter(has).join(' — '),srcKey:'projects.projects.'+projects.indexOf(p)+'.cover',titleKey:'projects.projects.'+projects.indexOf(p)+'.title'}));
+    (Array.isArray(galleryData?.collections)?galleryData.collections:[]).map((c,i)=>({c,i})).filter(x=>x.c.home>0).sort((a,b)=>a.c.home-b.c.home).slice(0,Math.max(0,4-tiles.length)).forEach(({c,i})=>{
+      const k='gallery.collections.'+i+'.';
+      tiles.push({href:'custom.html#collection-'+(i+1),src:c.hero||c.images?.[0],title:c.title,detail:S('site.nav.custom'),srcKey:c.hero?k+'hero':k+'images.0',titleKey:k+'title'});
+    });
+    if(grid&&tiles.length){
       grid.innerHTML='';
-      featured.forEach((p,i)=>{
-        const k='projects.projects.'+projects.indexOf(p)+'.';
-        const a=el('a','home-project '+(i%2===0?'home-project-a':'home-project-b'));a.href=projectURL(p);
-        const im=tag(el('img'),'data-c-src',k+'cover');im.src=p.cover||'';im.alt=p.title||'';im.loading='lazy';
-        const meta=el('div');meta.append(tag(el('b','',p.title||''),'data-c',k+'title'),el('span','',p.year||''));
+      tiles.forEach((t,i)=>{
+        const a=el('a','home-project '+(i%2===0?'home-project-a':'home-project-b'));a.href=t.href;
+        const im=tag(el('img'),'data-c-src',t.srcKey);im.src=t.src||'';im.alt=t.title||'';im.loading='lazy';
+        const meta=el('div');meta.append(tag(el('b','',t.title||''),'data-c',t.titleKey),el('span','',t.detail||''));
         a.append(im,meta);grid.append(a);
       });
     }
@@ -233,7 +238,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       gallery.classList.add('custom-projects');gallery.innerHTML='';
       collections.forEach((item,index)=>{
         const label=item.title||'';
-        const section=el('section','custom-project');
+        const section=el('section','custom-project');section.id='collection-'+(index+1);
         const k='gallery.collections.'+index+'.';
         const heading=el('div','custom-project-heading');heading.append(tag(el('h2','',label),'data-c',k+'title'),el('span','',String(index+1).padStart(2,'0')));section.append(heading);
         const heroSrc=item.hero||item.images?.[0]||'';
@@ -244,6 +249,8 @@ document.addEventListener('DOMContentLoaded',()=>{
         if(details.children.length)section.append(details);
         gallery.append(section);
       });
+      const target=/^#collection-\d+$/.test(location.hash)&&gallery.querySelector(location.hash);
+      if(target)requestAnimationFrame(()=>target.scrollIntoView());
     }
   }
 
