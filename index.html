@@ -1,57 +1,64 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="LIMBO — custom frames and mirrors, made by hand in Vicenza, Italy.">
-<title>LIMBO — Custom Frames</title>
-<link rel="stylesheet" href="./styles.css?v=20261202-1">
-<link rel="stylesheet" href="./refresh.css?v=20261211-1">
-<script defer src="./site.js?v=20261211-1"></script>
+<meta name="description" content="LIMBO — cornici e specchi su misura, realizzati a mano a Vicenza.">
+<meta name="robots" content="noindex">
+<title>LIMBO — Cornici su misura</title>
+<link rel="stylesheet" href="./editorial.css?v=1">
+<script defer src="./editorial.js?v=1"></script>
 </head>
-<body data-page="home">
-<header class="site-header">
-<a class="mini-logo" href="index.html" aria-label="LIMBO home" data-c-aria="site.ui.home_link"><img src="assets/limbo-wordmark.png" alt="LIMBO"></a>
-<nav><a href="projects.html" data-c="site.nav.projects">Projects</a><a href="about.html" data-c="site.nav.about">About</a><a href="custom.html" data-c="site.nav.custom">Custom</a><a href="contact.html" data-c="site.nav.contact">Contact</a></nav>
-<button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" data-c-aria="site.ui.menu_open"><span></span><span></span></button>
-<div class="language-switch" aria-label="Select language" data-c-aria="site.ui.language"><button class="language-option" type="button" data-lang="en">EN</button><span>|</span><button class="language-option" type="button" data-lang="it">IT</button></div>
-<a class="header-contact" href="contact.html" data-c="site.nav.contact">Contact</a>
+<body>
+<header class="light">
+  <a href="projects.html" data-t="nav.projects">Progetti</a>
+  <a href="custom.html" data-t="nav.custom">Su misura</a>
+  <a class="logo" href="index.html" aria-label="LIMBO"></a>
+  <a href="about.html" data-t="nav.about">Studio</a>
+  <a href="contact.html" data-t="nav.contact">Contatti</a>
 </header>
-<main class="limbo-home">
-<section class="hero" id="top">
-<div class="hero-copy"><p data-c="page.hero.intro">We create hand-finished frames and mirrors to transform memories and spaces into something special.</p><span class="hero-index" data-c="page.hero.index">VICENZA, ITALY — EST. 2024</span></div>
-<div class="logo-stage"><img class="big-logo" src="assets/limbo-wordmark.png" alt="LIMBO"></div>
-</section>
-<section class="home-image-section workshop-image" data-section="workshop">
-<a href="about.html" class="home-image-link"><img src="/uploads/immagine-chatgpt-26-nov-2026-16_25_31.jpg" alt="LIMBO — workshop, hand-finished frames" data-c-src="page.workshop.image" data-c-alt="page.workshop.image_alt"></a>
-<div class="image-caption"><span data-c="page.workshop.caption_left">01 / THE WORKSHOP</span><span data-c="page.workshop.caption_right">MADE BY HAND IN VICENZA</span></div>
-</section>
-<section class="home-custom" data-section="custom">
-<h2 data-c-title="page.custom.title">Custom<br>Frames<span>®</span></h2>
-<a class="custom-feature-image" href="custom.html"><img src="/uploads/japan_0001_8.png" alt="LIMBO — custom framing" data-c-src="page.custom.image" data-c-alt="page.custom.image_alt"></a>
-<div class="home-section-label"><span data-c="page.custom.label">02 / CUSTOM FRAMES</span><a href="custom.html" data-c="page.custom.link_text">Explore custom ↗</a></div>
-</section>
-<section class="home-featured" data-section="featured">
-<div class="home-projects">
-<a class="home-project home-project-a" href="project-japan.html?project=caffe-nazionale"><img src="/limbo_web_assets/caffe-nazionale/01.webp" alt="Caffè Nazionale"><div><b>Caffè Nazionale</b><span>2026</span></div></a>
-</div>
-<div class="home-section-label"><span data-c="page.featured.label">03 / FEATURED PROJECTS</span><a href="projects.html" data-c="page.featured.link_text">View all projects ↗</a></div>
-</section>
-<section class="home-about" data-section="about">
-<h2 data-c-title="page.about.title">About LIMBO</h2>
-<div class="about-split">
-<img src="/uploads/japan_0006_3.png" alt="LIMBO — the workshop" data-c-src="page.about.image" data-c-alt="page.about.image_alt">
-<div class="about-copy"><div data-c-html="page.about.body"><p>Ed works as a framer in Vicenza, specializing in custom-made frames. We work exclusively with high-quality materials, offering natural, stained or hand-painted finishes.</p><p>Contact us for a quote or to book a personalized consultation at our workshop.</p><p>You can find us in the heart of Vicenza, Italy.</p></div><a href="about.html" data-c="page.about.cta">Discover the studio ↗</a></div>
-</div>
-<div class="home-section-label"><span data-c="page.about.label">04 / ABOUT</span><a href="about.html" data-c="page.about.link_text">More about LIMBO ↗</a></div>
-</section>
-<section class="home-contact" data-section="contact"><h2 data-c-title="page.contact.title">Get in touch</h2><div><span data-c="page.contact.label">Say Hello</span><a href="contact.html" data-c="page.contact.link_text">Contact LIMBO ↗</a></div></section>
+<main>
+  <section class="opening" data-light>
+    <img class="ground" src="/limbo_web_assets/caffe-nazionale/04.webp" alt="">
+    <div class="over">
+      <h1 id="intro"></h1>
+      <div id="columns"></div>
+    </div>
+  </section>
+
+  <section class="sheet">
+    <a class="plate p1" data-dir="bicycle"><img src="/limbo_web_assets/bicycle/01.webp" alt=""></a>
+    <a class="plate p2" data-dir="bicycle"><img src="/limbo_web_assets/bicycle/03.webp" alt=""></a>
+    <h2 class="t1" style="color:#1d49e0"><a data-dir="bicycle" data-name></a></h2>
+    <p class="n1" id="lead"></p>
+
+    <a class="plate p3" data-dir="japan-prints"><img src="/limbo_web_assets/japan-prints/08.webp" alt="" loading="lazy"></a>
+    <a class="plate p4" data-dir="japan-prints"><img src="/limbo_web_assets/japan-prints/05.webp" alt="" loading="lazy"></a>
+    <h2 class="t2" style="color:#0c7a3d"><a data-dir="japan-prints" data-name></a></h2>
+  </section>
+
+  <a class="spread" data-dir="pink-house">
+    <img src="/limbo_web_assets/pink-house/05.webp" alt="" loading="lazy"><img src="/limbo_web_assets/pink-house/02.webp" alt="" loading="lazy">
+    <h2 data-name></h2>
+  </a>
+
+  <section class="sheet second">
+    <a class="plate q1" data-dir="nic-frames"><img src="/limbo_web_assets/nic-frames/01.webp" alt="" loading="lazy"></a>
+    <a class="plate q2" data-dir="nic-frames"><img src="/limbo_web_assets/nic-frames/02.webp" alt="" loading="lazy"></a>
+    <a class="plate q3" data-dir="nic-frames"><img src="/limbo_web_assets/nic-frames/03.webp" alt="" loading="lazy"></a>
+    <h2 class="t3" style="color:#b5652a"><a data-dir="nic-frames" data-name></a></h2>
+    <a class="plate q4" data-dir="turquoise-archive"><img src="/limbo_web_assets/turquoise-archive/04.webp" alt="" loading="lazy"></a>
+    <h2 class="t4" style="color:#0f7396"><a data-dir="turquoise-archive" data-name></a></h2>
+    <a class="plate q5" data-dir="jack"><img src="/limbo_web_assets/jack/03.webp" alt="" loading="lazy"></a>
+  </section>
+
+  <section class="index" data-light aria-labelledby="index-label"><div class="grounds" aria-hidden="true"><div></div></div><p id="index-label" data-t="nav.custom"></p><p class="names"></p></section>
+
+  <section class="close">
+    <a href="contact.html" data-light><img src="/limbo_web_assets/red/02.webp" alt="" loading="lazy"></a>
+    <h2><a href="contact.html" id="end-title"></a></h2>
+    <p id="end-lead"></p>
+  </section>
 </main>
-<footer class="site-footer">
-<a class="footer-logo" href="index.html" aria-label="LIMBO home" data-c-aria="site.ui.home_link"><img src="assets/limbo-wordmark.png" alt="LIMBO"></a>
-<div><span data-c="site.footer.location">Vicenza, Italy</span><span data-c="site.footer.tagline">Custom frames &amp; mirrors</span></div>
-<div class="footer-links"><a href="index.html" data-c="site.nav.home">Home</a><a href="projects.html" data-c="site.nav.projects">Projects</a><a href="about.html" data-c="site.nav.about">About</a><a href="contact.html" data-c="site.nav.contact">Contact</a></div>
-<div class="footer-social"><a href="https://www.instagram.com/" data-c="site.social.instagram_label" data-c-href="site.social.instagram_url">Instagram ↗</a><a href="https://www.behance.net/" data-c="site.social.behance_label" data-c-href="site.social.behance_url">Behance ↗</a></div>
-<small data-c="site.footer.copyright">© LIMBO 2026</small>
-</footer>
+<footer><span id="place"></span><span class="langs"><button type="button" data-lang="it">Italiano</button> <button type="button" data-lang="en">English</button></span><span id="copy"></span></footer>
 </body>
 </html>
